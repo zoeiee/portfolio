@@ -1,7 +1,7 @@
 import { CATEGORIES, SCENE, type CategoryId, type Point } from "./scene-config.ts";
 import { getSceneGeometry, meteorPosition, ridgeYAt, seededRandom, shuffle } from "./scene-math.ts";
 
-type Star = { x: number; y: number; radius: number; alpha: number; phase: number; speed: number; twinkle: boolean };
+type Star = { x: number; y: number; radius: number; alpha: number; tint: string; phase: number; speed: number; twinkle: boolean };
 type Meteor = { start: Point; end: Point; born: number; duration: number; length: number; brightness: number; target?: CategoryId };
 type Impact = { target: CategoryId; point: Point; born: number };
 
@@ -53,11 +53,23 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
       button.style.setProperty("--label-lift", `${target.lift}px`);
     }
     const starRandom = seededRandom(SCENE.stars.seed);
-    stars = Array.from({ length: geometry.mobile ? SCENE.stars.mobile : SCENE.stars.desktop }, () => {
+    const starCount = geometry.mobile ? SCENE.stars.mobile : SCENE.stars.desktop;
+    stars = [];
+    // Separate from the meteor clock: broad, fixed areas of sparse and denser
+    // paint leave breathing room around the name without moving any landmarks.
+    for (let attempt = 0; stars.length < starCount && attempt < starCount * 25; attempt++) {
       const x = starRandom() * geometry.width;
       const maxY = Math.max(0, ridgeYAt(x, geometry.ridge) - 24);
-      return { x, y: starRandom() * maxY, radius: 0.3 + starRandom() ** 3 * 0.9, alpha: 0.16 + starRandom() * 0.56, phase: starRandom() * Math.PI * 2, speed: 0.0003 + starRandom() * 0.0004, twinkle: starRandom() < SCENE.stars.twinkleFraction };
-    });
+      const y = starRandom() * maxY;
+      const nx = x / geometry.width;
+      const ny = y / geometry.height;
+      const passage = (cx: number, cy: number, sx: number, sy: number) => Math.exp(-(((nx - cx) / sx) ** 2 + ((ny - cy) / sy) ** 2));
+      const density = (0.32 + 0.42 * passage(0.76, 0.28, 0.27, 0.25) + 0.18 * passage(0.16, 0.12, 0.2, 0.16)) * (1 - 0.85 * passage(0.49, 0.38, 0.22, 0.13));
+      if (starRandom() > density) continue;
+      const pigment = starRandom() ** 2.8;
+      const tint = starRandom() < 0.3 ? "#9eb6ca" : "#d6e1e9";
+      stars.push({ x, y, radius: 0.25 + pigment * 0.95, alpha: 0.08 + pigment * 0.64, tint, phase: starRandom() * Math.PI * 2, speed: 0.0003 + starRandom() * 0.0004, twinkle: starRandom() < SCENE.stars.twinkleFraction });
+    }
     // Resize never leaves meteors travelling to stale screen coordinates.
     meteors.length = 0;
     impacts.length = 0;
@@ -101,13 +113,24 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
   }
 
   function draw() {
+    // The existing scene clock also owns the drift, so pause, reduced motion,
+    // hidden-page suspension and galaxy transitions keep everything in sync.
+    const skyX = Math.sin(time / 65_000) * 30;
+    const skyY = (Math.cos(time / 85_000) - 1) * 4;
+    root.style.setProperty("--sky-drift-x", `${skyX}px`);
+    root.style.setProperty("--sky-drift-y", `${skyY}px`);
+    root.style.setProperty("--cloud-drift-x", `${Math.sin(time / 45_000) * 24}px`);
+    root.style.setProperty("--cloud-drift-y", `${Math.sin(time / 61_000) * 3}px`);
     ctx.clearRect(0, 0, geometry.width, geometry.height);
     for (const star of stars) {
+      const x = star.x + skyX * 0.35;
+      const y = star.y + skyY * 0.35;
+      if (y >= ridgeYAt(x, geometry.ridge) - 14) continue;
       const shimmer = star.twinkle ? 0.7 + Math.sin(time * star.speed + star.phase) * 0.3 : 1;
       ctx.globalAlpha = star.alpha * shimmer * SCENE.stars.opacity;
-      ctx.fillStyle = "#e5dfce";
+      ctx.fillStyle = star.tint;
       ctx.beginPath();
-      ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      ctx.arc(x, y, star.radius, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -128,12 +151,12 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
       const fade = Math.min(1, progress * 7) * (meteor.target ? 1 : Math.min(1, (1 - progress) * 5));
       const gradient = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
       gradient.addColorStop(0, "rgba(191,204,212,0)");
-      gradient.addColorStop(0.72, `rgba(220,216,198,${0.3 * fade * meteor.brightness})`);
-      gradient.addColorStop(1, `rgba(249,239,215,${fade * meteor.brightness})`);
+      gradient.addColorStop(0.72, `rgba(197,213,228,${0.3 * fade * meteor.brightness})`);
+      gradient.addColorStop(1, `rgba(227,237,247,${fade * meteor.brightness})`);
       ctx.strokeStyle = gradient;
       ctx.lineWidth = 1.05;
       ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
-      ctx.fillStyle = `rgba(249,242,222,${fade * meteor.brightness})`;
+      ctx.fillStyle = `rgba(228,239,247,${fade * meteor.brightness})`;
       ctx.beginPath(); ctx.arc(head.x, head.y, 1.25, 0, Math.PI * 2); ctx.fill();
     }
     for (let i = impacts.length - 1; i >= 0; i--) {
@@ -143,7 +166,7 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
       const radius = 5 + progress * 37;
       const halo = ctx.createRadialGradient(impact.point.x, impact.point.y, 0, impact.point.x, impact.point.y, radius);
       const alpha = (1 - progress) ** 2 * SCENE.meteors.glowIntensity;
-      halo.addColorStop(0, `rgba(241,230,205,${alpha})`);
+      halo.addColorStop(0, `rgba(220,233,243,${alpha})`);
       halo.addColorStop(0.15, `rgba(203,213,221,${alpha * 0.4})`);
       halo.addColorStop(1, "rgba(180,202,218,0)");
       ctx.fillStyle = halo; ctx.fillRect(impact.point.x - radius, impact.point.y - radius, radius * 2, radius * 2);

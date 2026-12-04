@@ -8,7 +8,13 @@ export function LandscapeBackground() {
       {/* The painted derivative uses the original photo's aspect ratio/anchors. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="mountain-photograph" src={SCENE.photograph} width="4944" height="3708" alt="" fetchPriority="high" />
-      <div className="photographic-stars" style={{ backgroundImage: `url(${SCENE.starPhotograph})`, opacity: SCENE.atmosphere.photographicStarOpacity }} />
+      {/* Only the softly masked cloud paint drifts; the mountain image is fixed. */}
+      <div className="painted-clouds">
+        <div className="painted-clouds-motion" style={{ backgroundImage: `url(${SCENE.photograph})` }} />
+      </div>
+      <div className="photographic-stars" style={{ opacity: SCENE.atmosphere.photographicStarOpacity }}>
+        <div className="painted-sky-motion" style={{ backgroundImage: `url(${SCENE.starPhotograph})` }} />
+      </div>
       <div className="cloud-atmosphere" style={{ opacity: SCENE.atmosphere.cloudDensity }} />
       <div className="photographic-moon" style={{ backgroundImage: `url(${SCENE.photograph})`, "--moon-texture-scale": SCENE.moon.textureScale } as CSSProperties} />
       <div className="moon-halo" style={{ opacity: SCENE.moon.haloOpacity }} />

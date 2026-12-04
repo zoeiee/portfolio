@@ -39,13 +39,30 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .mountain-photograph {
   position: absolute; max-width: none; width: var(--photo-width); height: var(--photo-height);
   left: var(--photo-left); top: var(--photo-top); display: block; object-fit: fill;
-  filter: brightness(0.86) saturate(1.08);
+  filter: brightness(0.95) saturate(0.96);
   mask-image: linear-gradient(to bottom, transparent 0%, transparent 25%, #000 43%, #000 100%);
 }
 .photographic-stars {
-  position: absolute; inset: 0; background-size: max(100vw, 220svh) auto; background-position: 52% 0%;
-  background-repeat: no-repeat; clip-path: var(--sky-clip);
+  position: absolute; inset: 0; clip-path: var(--sky-clip);
   mask-image: linear-gradient(180deg, #000 0%, #000 36%, #000b 52%, transparent 78%);
+}
+.painted-sky-motion {
+  position: absolute; inset: 0 -40px -10px; background-size: max(calc(100vw + 80px), 220svh) auto;
+  background-position: 52% 0%; background-repeat: no-repeat;
+  transform: translate3d(var(--sky-drift-x, 0px), var(--sky-drift-y, 0px), 0);
+  will-change: transform;
+}
+.painted-clouds {
+  position: absolute; width: var(--photo-width); height: var(--photo-height);
+  left: var(--photo-left); top: var(--photo-top); opacity: 0.9;
+  mask-image: radial-gradient(ellipse 34% 15% at 25% 54%, #000 0%, #000 30%, transparent 90%), linear-gradient(to bottom, #000 55%, transparent 64%);
+  mask-composite: intersect;
+}
+.painted-clouds-motion {
+  position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat;
+  filter: brightness(0.95) saturate(0.96);
+  transform: translate3d(var(--cloud-drift-x, 0px), var(--cloud-drift-y, 0px), 0);
+  will-change: transform;
 }
 .cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #07152638, transparent 45%, transparent 78%, #02081121); }
 .photographic-moon {
@@ -56,7 +73,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 }
 .moon-halo {
   position: absolute; left: var(--moon-x); top: var(--moon-y); width: 65px; height: 65px;
-  transform: translate(-50%, -50%); background: radial-gradient(circle, #edddb640, #b9c8d215 14%, transparent 67%); border-radius: 50%;
+  transform: translate(-50%, -50%); background: radial-gradient(circle, #cedeee40, #b9c8d215 14%, transparent 67%); border-radius: 50%;
 }
 .scene-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 37%, transparent 25%, #02091430 78%, #02070d55 115%); }
 .landscape-shade { position: absolute; inset: 0; background: linear-gradient(180deg, #030b111c, transparent 18%, transparent 83%, #01040985); }
@@ -68,8 +85,11 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .tiny-star { font-size: 13px; font-weight: 300; color: #d6dfe6; }
 .scene-introduction { position: absolute; top: 33.5%; left: 50%; width: min(90%, 680px); text-align: center; transform: translateX(-50%); }
 .eyebrow { font-size: 10px; font-weight: 400; letter-spacing: 0.24em; color: #b0bfcd; line-height: 1.8; margin: 0; }
-.scene-introduction h1 { width: clamp(300px, 39vw, 600px); max-width: 100%; margin: 0 auto 24px; color: #e9eff2; }
-.name-lettering { display: block; width: 100%; height: auto; overflow: visible; }
+.scene-introduction h1 { width: clamp(300px, 39vw, 600px); max-width: 100%; margin: 0 auto 24px; color: #b8c2ca; }
+.name-lettering { display: block; width: 100%; font-size: clamp(82px, 8.8vw, 136px); font-weight: 400; font-style: normal; line-height: 0.85; letter-spacing: -0.025em; white-space: nowrap; }
+.name-given, .name-family { display: inline-block; }
+.name-family { margin-left: 0.025em; }
+.name-period { margin-left: 0.015em; }
 .introduction-line { color: #bfcbd5; font-size: 14px; letter-spacing: 0.065em; font-weight: 300; margin: 0; line-height: 1.8; }
 .introduction-rule { display: block; width: 1px; height: 41px; background: linear-gradient(#b4c8d060, transparent); margin: 26px auto 0; }
 
@@ -84,7 +104,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .peak-marker { flex-shrink: 0; display: grid; place-items: center; width: 10px; height: 10px; border: 1px solid #c7d7e04a; border-radius: 50%; transition: border-color 0.5s, box-shadow 0.5s; }
 .peak-marker > span { width: 2px; height: 2px; border-radius: 50%; background: #d9e7efb0; }
 .mountain-gateway[data-revealed="true"] .gateway-label { opacity: 0.94; color: #dbe3e9; }
-.mountain-gateway[data-glowing="true"] .gateway-label, .mountain-gateway:hover .gateway-label, .mountain-gateway:focus-visible .gateway-label { opacity: 1; color: #faf2df; text-shadow: 0 0 12px rgb(229 219 190 / var(--label-glow-alpha)), 0 0 28px rgb(168 188 203 / var(--label-halo-alpha)); }
+.mountain-gateway[data-glowing="true"] .gateway-label, .mountain-gateway:hover .gateway-label, .mountain-gateway:focus-visible .gateway-label { opacity: 1; color: #edf4fa; text-shadow: 0 0 12px rgb(201 222 239 / var(--label-glow-alpha)), 0 0 28px rgb(168 188 203 / var(--label-halo-alpha)); }
 .mountain-gateway[data-selected="true"] .gateway-label { opacity: 1; color: #fff; text-shadow: 0 0 16px #d0e8ffcc, 0 0 30px #c1dfff66; }
 .mountain-gateway[data-glowing="true"] .peak-marker, .mountain-gateway:hover .peak-marker, .mountain-gateway:focus-visible .peak-marker { border-color: #e8f2fcbf; box-shadow: 0 0 13px #c9e7ff5c; }
 .mountain-gateway:hover .gateway-leader, .mountain-gateway:focus-visible .gateway-leader, .mountain-gateway[data-glowing="true"] .gateway-leader { opacity: 0.95; }
@@ -133,7 +153,8 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   .tiny-star { font-size: 13px; }
   .scene-introduction { top: 31.5%; width: 90%; }
   .eyebrow { font-size: 8px; letter-spacing: 0.2em; }
-  .scene-introduction h1 { width: min(90vw, 430px); margin-bottom: 22px; }
+  .scene-introduction h1 { width: min(90vw, 430px); min-height: 65px; margin-bottom: 22px; }
+  .name-lettering { font-size: clamp(70px, 21vw, 112px); }
   .introduction-line { font-size: 12px; letter-spacing: 0.025em; }
   .introduction-rule { height: 34px; margin-top: 23px; }
   .mountain-gateway { width: 100px; }
@@ -151,6 +172,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   .scene-header { top: 22px; }
   .scene-introduction { top: 27%; }
   .scene-introduction h1 { width: min(39vw, 430px); margin-bottom: 16px; }
+  .name-lettering { font-size: clamp(70px, 8vw, 100px); }
   .introduction-rule { display: none; }
   .scene-footer { bottom: 15px; }
 }

@@ -5,8 +5,8 @@ export type Category = { id: CategoryId; label: string; anchor: Point; mobileAnc
 /** All art direction and animation timing is collected here. Coordinates refer to
  * the ORIGINAL photograph, not viewport percentages. */
 export const SCENE = {
-  photograph: "/images/moonlit-mountains-oil.webp",
-  starPhotograph: "/images/star-sky-oil.webp",
+  photograph: "/images/moonlit-mountains-nocturne.webp",
+  starPhotograph: "/images/star-sky-nocturne.webp",
   photographAspect: 4944 / 3708,
   highestRidge: 0.505,
   ridgeViewportY: 0.715,
@@ -18,7 +18,7 @@ export const SCENE = {
   // follows the painted asset; its position in the viewport is unchanged.
   moon: { sourceX: 0.419, sourceY: 0.214, viewportX: 0.78, viewportY: 0.205, haloOpacity: 0.12, textureScale: 0.62 },
   atmosphere: { cloudDensity: 0.66, photographicStarOpacity: 1 },
-  stars: { desktop: 135, mobile: 58, seed: 17329, twinkleFraction: 0.24, opacity: 0.64 },
+  stars: { desktop: 130, mobile: 62, seed: 17329, twinkleFraction: 0.24, opacity: 0.66 },
   meteors: {
     ambientInterval: [1400, 3000],
     targetInterval: [2300, 2900],
