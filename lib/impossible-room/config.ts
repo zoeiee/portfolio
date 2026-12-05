@@ -11,6 +11,7 @@ export const ROOM = {
   image: "/images/room/vidal-2.jpg", width: 1500, height: 1221,
   entryMs: 2650, meteorMs: 580, crackMs: 570, peelMs: 1250,
   cameraMs: 1080, revealMs: 360, returnMs: 620, reducedMs: 180,
+  invitationRevealMs: 580,
   easing: "cubic-bezier(.22,.65,.22,1)",
   warmLight: .42, ambientDust: 24, mobileBreakpoint: 700,
   scroll: { threshold: 90, quietMs: 240, chapterLockMs: 850, touchThreshold: 64 },

@@ -2,6 +2,8 @@
 
 Recoverable pre-edit checkpoint: `2f74d53`, tag `checkpoint/before-impossible-room-20261205`.
 
+Checkpoint before the entrance overlay revision: `bcee8a7`, tag `checkpoint/before-room-frosted-entrance-20261205`.
+
 ## Artwork and composition
 
 The original user-supplied `vidal-2.jpg` is preserved byte-for-byte at the repository root, in `assets/room/vidal-2-original.jpg`, and in the serving asset `public/images/room/vidal-2.jpg`. No generated replacement artwork is used. The upside-down desk, ceiling bed, shelving, cats, windows, colours and original architectural relationships remain in the source composition.
@@ -18,6 +20,14 @@ The room architecture remains stable. Local SVG material lights, a reflection in
 
 ## Reading and navigation
 
-All six supplied chapters and exact academic values are editable HTML sourced from `lib/impossible-room/content.ts`. The first chosen object establishes a rotated canonical order. Settled chapters are recorded once; manual jumps and revisits retain progress. After a reading area reaches its end, a fresh downward gesture advances to the next unvisited object. A quiet-gesture boundary, input threshold and chapter lock prevent momentum from skipping chapters. Page Down, Space, Continue and the Objects menu provide equivalents. The completion state never redirects or restarts automatically.
+All six supplied chapters and exact academic values are editable HTML sourced from `lib/impossible-room/content.ts`. The Mirror starts the canonical six-object story. Other initial object controls are disabled; manual jumps and revisits become available after starting. Settled chapters are recorded once; manual jumps and revisits retain progress. After a reading area reaches its end, a fresh downward gesture advances to the next unvisited object. A quiet-gesture boundary, input threshold and chapter lock prevent momentum from skipping chapters. Page Down, Space, Continue and the Objects menu provide equivalents. The completion state never redirects or restarts automatically.
 
 The room is a focus-managed dialog with accessible object names, 44-pixel minimum projected targets and a chapter menu. Escape or Return restores the homepage and its selected label focus. `/#about` supports direct entry and browser Back/Forward. Early cancellation cleans up entry frames, DOM snapshots, timers, observers and visibility listeners.
+
+## Frosted entrance invitation
+
+The old bottom-left title, caption and instruction have been removed. After the mountain opening finishes, a viewport-wide translucent pane uses a 6-pixel backdrop blur (4.5 pixels on mobile), a faint static SVG grain and a soft mask around the Mirror. The only visible invitation is the centered line “Click the glowing object.” Only the Mirror receives initial discovery lighting. There is no large card or opaque wash.
+
+The invitation has four explicit phases: pending, visible, revealing and dismissed. It cannot appear until arrival and cannot reappear after dismissal within the same room entry. A background click clears the pane over 580 milliseconds without selecting a chapter. A click inside the actual projected Mirror touch target queues the Mirror and starts its camera movement only after the pane is gone. Keyboard activation of the Mirror uses the same queue. A first-input guard and reducer ignore repeat clicks. Reduced motion uses 180 milliseconds. Exiting cancels pending activation; focus is held inside the dialog through camera handoffs, and Escape remains available throughout.
+
+The artwork, copy, academic values, original camera calculations, mountain transition and homepage integration are unchanged by this revision. Evidence is stored in `qa/room-frosted-verification.json`, `qa/room-frosted-desktop.jpg` and `qa/room-frosted-mobile.jpg`.

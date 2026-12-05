@@ -2,6 +2,21 @@
 
 Verified 5 December 2026 in the built-in browser preview. Preview remains open at `http://127.0.0.1:3000/#about`; the existing `npm run dev` server is listening on port 3000.
 
+## Entrance overlay revision — current checks
+
+- Production build, TypeScript, ESLint, all 18 tests and `git diff --check` pass. The three new tests cover invitation lifecycle, duplicate input and projected Mirror selection.
+- No frost overlay is present during the canvas fracture. It appears only after the room has arrived.
+- The exact invitation is centered within one pixel at 1440 × 900 and 390 × 844; only the Mirror has discovery lighting. The bottom-left title block is absent.
+- Clicking away samples a gradually reducing blur, then removes the pane and leaves the overview sharp without selecting a chapter. Keyboard focus returns immediately to the Mirror.
+- One pointer click on the Mirror starts its chapter after the 580-millisecond reveal. The camera remains in overview while the glass clears. A rapid double click still produces one visit.
+- Keyboard Tab reaches the Mirror through the invitation, and Enter clears the glass and starts the chapter. The 320 × 568 viewport remains free of horizontal overflow.
+- The complete Mirror → Desk → Bookshelf → Picture Frame → Window → Door sequence was exercised through reading and further scroll input. The pane remains absent in every chapter and after revisiting the room.
+- Escape was checked during both glass reveal and camera handoff. Pending activation is cancelled and the homepage returns. Focus remains on the dialog during handoffs.
+- The shared reduced-motion path was checked using the existing held-sky input: the pane clears in 180 milliseconds, focus returns to the Mirror, and immediate Escape from the chapter still works. Physical touchscreen and OS media-preference emulation were not used.
+- No browser errors or warnings were recorded. The source artwork, chapter data, camera math, mountain opening and homepage integration were compared with checkpoint `bcee8a7` and remain unchanged.
+
+Evidence: `qa/room-frosted-verification.json`, `qa/room-frosted-desktop.jpg`, `qa/room-frosted-mobile.jpg`. The following sections record the original room verification before the entrance revision; its earlier any-object initial discovery was superseded by the Mirror-first requirement above.
+
 ## Build checks
 
 Production build, TypeScript, ESLint, all 15 tests, and `git diff --check` pass. Six tests cover the new story sequence, revisits, scroll boundaries, projected targets, shared fractures and exact supplied academic content; the nine existing checks continue to pass.

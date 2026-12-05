@@ -5,11 +5,11 @@ import { ROOM, ROOM_OBJECTS } from "@/lib/impossible-room/config";
 import { chapterFor, type RoomObjectId } from "@/lib/impossible-room/content";
 import { hotspotBounds, type Camera } from "@/lib/impossible-room/math";
 
-export function RoomArtwork({ camera, active, overview, enabled, paused, reduced, onChoose, onLoad, onError }: {
-  camera: Camera; active: RoomObjectId | null; overview: boolean; enabled: boolean; paused: boolean; reduced: boolean;
+export function RoomArtwork({ camera, active, overview, mirrorFirst, enabled, paused, reduced, onChoose, onLoad, onError }: {
+  camera: Camera; active: RoomObjectId | null; overview: boolean; mirrorFirst: boolean; enabled: boolean; paused: boolean; reduced: boolean;
   onChoose: (id: RoomObjectId) => void; onLoad: () => void; onError: () => void;
 }) {
-  return <div className="room-artwork" data-active={active || undefined} data-paused={paused || undefined}>
+  return <div className="room-artwork" data-active={active || undefined} data-paused={paused || undefined} data-mirror-first={mirrorFirst || undefined}>
     <div className="room-image-extension" style={{ backgroundImage: `url(${ROOM.image})` }} aria-hidden="true" />
     <div className="room-projection" style={{ transform: `translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.scale})`, "--inverse-scale": 1 / camera.scale, transitionDuration: `${reduced ? ROOM.reducedMs : ROOM.cameraMs}ms`, transitionTimingFunction: ROOM.easing } as CSSProperties}>
       {/* Native sizing and the same transform are shared by artwork, masks and
@@ -23,7 +23,7 @@ export function RoomArtwork({ camera, active, overview, enabled, paused, reduced
           <clipPath id="room-window-mask"><path d={ROOM_OBJECTS.find(object => object.id === "window")!.path} /></clipPath>
           <clipPath id="room-mirror-mask"><path d={ROOM_OBJECTS[0].path} /></clipPath>
         </defs>
-        {ROOM_OBJECTS.map((object, i) => <g key={object.id} className="room-object-emphasis" data-object={object.id} data-lit={active === object.id || undefined} data-discover={overview || undefined} style={{ "--object-light": object.intensity, "--glow-delay": `${i * -1.37}s`, color: object.glow } as CSSProperties}>
+        {ROOM_OBJECTS.map((object, i) => <g key={object.id} className="room-object-emphasis" data-object={object.id} data-lit={active === object.id || undefined} data-discover={overview && (!mirrorFirst || object.id === "mirror") || undefined} style={{ "--object-light": mirrorFirst && object.id === "mirror" ? .72 : object.intensity, "--glow-delay": `${i * -1.37}s`, color: object.glow } as CSSProperties}>
           <path className="room-object-bloom" d={object.path} fill="currentColor" stroke="currentColor" strokeWidth="10" filter="url(#room-edge-softness)" />
           <path className="room-object-edge" d={object.path} fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeWidth="1.4" />
         </g>)}
@@ -36,7 +36,7 @@ export function RoomArtwork({ camera, active, overview, enabled, paused, reduced
       <div className="room-lamp-breath room-lamp-near" aria-hidden="true" /><div className="room-lamp-breath room-lamp-far" aria-hidden="true" />
       <div className="room-hotspots" aria-label="Objects in the room" data-overview={overview || undefined}>
         {ROOM_OBJECTS.map(object => {
-          return <button key={object.id} className="room-hotspot" data-object={object.id} aria-label={`${chapterFor(object.id).object}: ${chapterFor(object.id).theme}`} aria-pressed={active === object.id} disabled={!enabled} onClick={() => onChoose(object.id)}
+          return <button key={object.id} className="room-hotspot" data-object={object.id} aria-label={`${chapterFor(object.id).object}: ${chapterFor(object.id).theme}`} aria-pressed={active === object.id} disabled={!enabled || mirrorFirst && object.id !== "mirror"} onClick={() => onChoose(object.id)}
             style={hotspotBounds(camera, object)}>
             <span className="room-object-label">{chapterFor(object.id).object}</span>
           </button>;
