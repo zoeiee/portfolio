@@ -8,8 +8,9 @@ import { StarfieldCanvas } from "./StarfieldCanvas";
 import { GalaxyTransition } from "./GalaxyTransition";
 import { NameLettering } from "./NameLettering";
 import dynamic from "next/dynamic";
+import "../room/impossible-room.css";
 
-const AboutGalaxy = dynamic(() => import("../about/AboutGalaxy"), { ssr: false });
+const ImpossibleRoom = dynamic(() => import("../room/ImpossibleRoom"), { ssr: false });
 
 const subscribeMotion = (callback: () => void) => {
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -37,24 +38,44 @@ export function LandingScene() {
   const reduceMotion = useSyncExternalStore(subscribeMotion, getMotion, getServerMotion);
   const [manualPause, setManualPause] = useState(false);
   const [aboutReturning, setAboutReturning] = useState(false);
-  const [journey, setJourney] = useState<{ id: CategoryId; origin: Point; arrived: boolean } | null>(null);
+  const [journey, setJourney] = useState<{ id: CategoryId; origin: Point; arrived: boolean; direct?: boolean } | null>(null);
   const paused = manualPause || reduceMotion;
 
   const select = useCallback((id: CategoryId, origin: Point) => {
     if (selectedRef.current) return;
     selectedRef.current = id;
+    if (id === "about") history.pushState({ ...history.state, impossibleRoom: true }, "", "#about");
     setJourney({ id, origin, arrived: false });
   }, []);
   const arrive = useCallback(() => setJourney(current => current ? { ...current, arrived: true } : null), []);
   const departAbout = useCallback(() => setAboutReturning(true), []);
   const returnHome = useCallback(() => {
     const previous = selectedRef.current;
+    if (previous === "about" && location.hash === "#about") {
+      if (history.state?.impossibleRoom) history.back();
+      else history.replaceState(history.state, "", location.pathname + location.search);
+    }
     aboutReturnFocusRef.current = previous === "about";
     navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.removeAttribute("data-selected");
     setJourney(null);
     setAboutReturning(false);
     selectedRef.current = null;
     requestAnimationFrame(() => navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.focus({ preventScroll: true }));
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const directAbout = () => {
+      if (location.hash !== "#about" || selectedRef.current) return;
+      frame = requestAnimationFrame(() => {
+        if (selectedRef.current) return;
+        const marker = navRef.current?.querySelector<HTMLElement>('[data-category="about"] .peak-marker')?.getBoundingClientRect();
+        selectedRef.current = "about";
+        setJourney({ id: "about", origin: marker ? { x: marker.left + marker.width / 2, y: marker.top + marker.height / 2 } : { x: innerWidth * .2, y: innerHeight * .75 }, arrived: false, direct: true });
+      });
+    };
+    directAbout(); window.addEventListener("popstate", directAbout); window.addEventListener("hashchange", directAbout);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("popstate", directAbout); window.removeEventListener("hashchange", directAbout); };
   }, []);
 
   useEffect(() => {
@@ -67,7 +88,7 @@ export function LandingScene() {
     if (!journey) return;
     if (journey.arrived) titleRef.current?.focus({ preventScroll: true });
     function keydown(event: KeyboardEvent) {
-      if (journey?.id === "about" && rootRef.current?.querySelector(".about-galaxy")) return;
+      if (journey?.id === "about" && rootRef.current?.querySelector(".impossible-room")) return;
       if (event.key === "Escape") { event.preventDefault(); returnHome(); }
       if (event.key === "Tab" && journey?.arrived) {
         event.preventDefault(); returnRef.current?.focus();
@@ -79,7 +100,7 @@ export function LandingScene() {
 
   const selected = CATEGORIES.find(category => category.id === journey?.id);
   return (
-    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
+    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} data-room-open={journey?.id === "about" || undefined} data-room-entering={journey?.id === "about" && !journey.arrived && !aboutReturning || undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
       <div className="scene-content" aria-hidden={journey ? true : undefined} inert={journey ? true : undefined}>
         <LandscapeBackground />
         <div className="scene-introduction">
@@ -98,7 +119,7 @@ export function LandingScene() {
         </footer>
       </div>
       <StarfieldCanvas rootRef={rootRef} navRef={navRef} paused={paused || Boolean(journey)} />
-      {journey?.id === "about" && <AboutGalaxy origin={journey.origin} reduced={reduceMotion || manualPause} onArrive={arrive} onExit={returnHome} onExitStart={departAbout} />}
+      {journey?.id === "about" && <ImpossibleRoom origin={journey.origin} reduced={reduceMotion || manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome} onExitStart={departAbout} />}
       {journey && journey.id !== "about" && !journey.arrived && <GalaxyTransition origin={journey.origin} reduced={reduceMotion || manualPause} onComplete={arrive} />}
       {journey?.arrived && journey.id !== "about" && <section className="destination" role="dialog" aria-modal="true" aria-labelledby="destination-title">
         <div className="destination-stars" aria-hidden="true" />
@@ -112,7 +133,7 @@ export function LandingScene() {
         </div>
         <span className="destination-signature">ADITI JHA · A PERSONAL UNIVERSE</span>
       </section>}
-      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. Crimson nebula. Escape returns to the mountains." : `${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
+      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. The Impossible Room. Escape returns to the mountains." : `${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
     </main>
   );
 }
