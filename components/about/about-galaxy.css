@@ -1,0 +1,44 @@
+.about-galaxy { position: absolute; inset: 0; z-index: 22; overflow: hidden; isolation: isolate; outline: none; color: #d4c8cd; --about-scene-opacity: 0; }
+.about-universe { position: absolute; inset: 0; opacity: var(--about-scene-opacity); pointer-events: none; }
+.about-render-surface { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.about-fallback { display: none; }
+.about-galaxy[data-about-renderer="canvas2d"] .about-gpu { display: none; }
+.about-galaxy[data-about-renderer="canvas2d"] .about-fallback { display: block; }
+.landing-scene[data-about-returning="true"] .scene-content { opacity: 1; }
+.about-controls { position: absolute; z-index: 3; top: max(30px, env(safe-area-inset-top)); left: clamp(24px, 4vw, 72px); right: clamp(24px, 4vw, 72px); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.about-controls button, .about-error button { min-height: 44px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 300; letter-spacing: 0.02em; color: #c7bcc3; text-shadow: 0 1px 12px #030104; }
+.about-return { padding: 10px 0; border-bottom: 1px solid #e2b0c030 !important; }
+.about-return:hover { color: #f5e5eb; border-bottom-color: #e2b0c0a0 !important; }
+.about-pause { display: flex; align-items: center; gap: 9px; padding: 10px 0 10px 12px; opacity: 0; transition: opacity 0.7s ease; }
+.about-galaxy[data-state="arrived"] .about-pause { opacity: 1; }
+.about-pause:hover { color: #f5e5eb; }
+.about-pause:disabled { cursor: default; }
+.about-layout { position: absolute; inset: 100px 0 80px; overflow-y: auto; overscroll-behavior: contain; padding: 0 clamp(28px, 7vw, 112px); display: flex; align-items: flex-end; pointer-events: none; }
+.about-copy { position: relative; isolation: isolate; z-index: 1; padding: 0 0 clamp(30px, 6vh, 80px); max-width: 360px; opacity: 0; transform: translateY(10px); transition: opacity 0.85s ease, transform 1s ease; }
+.about-copy { text-shadow: 0 2px 18px #050105; }
+.about-galaxy[data-state="arrived"] .about-copy { opacity: 1; transform: none; }
+.about-copy h2 { font-family: "Baskerville", "Iowan Old Style", Georgia, serif; font-size: clamp(44px, 5vw, 76px); font-weight: 400; letter-spacing: -0.035em; line-height: 1.1; color: #e0ccd3; margin: 0 0 18px; outline: none; }
+.about-copy p { font-size: 16px; font-weight: 300; line-height: 1.7; color: #b3a3ad; margin: 0; }
+.about-detail { position: absolute; left: clamp(24px, 4vw, 72px); right: clamp(24px, 4vw, 72px); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 20px; opacity: 0; transition: opacity 0.7s ease; }
+.about-galaxy[data-state="arrived"] .about-detail { opacity: 1; }
+.about-detail label { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #a99aa4; }
+.about-detail select { color: #c7b9c2; font: inherit; min-height: 44px; border: 0; border-bottom: 1px solid #d7a3b233; background-color: #09040aaa; padding: 6px 8px; border-radius: 0; cursor: pointer; }
+.about-detail select:focus-visible { outline: 1px solid #d1a5b4; outline-offset: 4px; }
+.about-detail option { background: #10070e; color: #e0ccd3; }
+.about-graphics-note { margin-right: auto; font-size: 13px; color: #a99aa4; }
+.about-error { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); background: #09030de6; border: 1px solid #87526c55; padding: 24px; max-width: min(90vw, 440px); font-size: 16px; }
+.about-error button { text-decoration: underline; }
+.about-galaxy[data-state="exiting"] .about-controls, .about-galaxy[data-state="exiting"] .about-detail { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+@media (max-width: 639px) {
+  .about-controls { top: max(20px, env(safe-area-inset-top)); left: 22px; right: 22px; gap: 10px; }
+  .about-controls button { font-size: 14px; }
+  .about-pause { gap: 6px; padding-left: 6px; }
+  .about-layout { inset: 92px 0 82px; }
+  .about-copy { padding-bottom: 5vh; }
+  .about-copy p { font-size: 15px; }
+  .about-detail { left: 22px; right: 22px; bottom: max(18px, env(safe-area-inset-bottom)); }
+  .about-detail label, .about-graphics-note { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-copy, .about-pause, .about-detail, .about-controls { transition: none; transform: none; }
+}

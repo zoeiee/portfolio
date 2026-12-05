@@ -7,6 +7,9 @@ import { MountainNavigation } from "./MountainNavigation";
 import { StarfieldCanvas } from "./StarfieldCanvas";
 import { GalaxyTransition } from "./GalaxyTransition";
 import { NameLettering } from "./NameLettering";
+import dynamic from "next/dynamic";
+
+const AboutGalaxy = dynamic(() => import("../about/AboutGalaxy"), { ssr: false });
 
 const subscribeMotion = (callback: () => void) => {
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -30,8 +33,10 @@ export function LandingScene() {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const returnRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<CategoryId | null>(null);
+  const aboutReturnFocusRef = useRef(false);
   const reduceMotion = useSyncExternalStore(subscribeMotion, getMotion, getServerMotion);
   const [manualPause, setManualPause] = useState(false);
+  const [aboutReturning, setAboutReturning] = useState(false);
   const [journey, setJourney] = useState<{ id: CategoryId; origin: Point; arrived: boolean } | null>(null);
   const paused = manualPause || reduceMotion;
 
@@ -41,18 +46,28 @@ export function LandingScene() {
     setJourney({ id, origin, arrived: false });
   }, []);
   const arrive = useCallback(() => setJourney(current => current ? { ...current, arrived: true } : null), []);
+  const departAbout = useCallback(() => setAboutReturning(true), []);
   const returnHome = useCallback(() => {
     const previous = selectedRef.current;
+    aboutReturnFocusRef.current = previous === "about";
     navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.removeAttribute("data-selected");
     setJourney(null);
+    setAboutReturning(false);
     selectedRef.current = null;
     requestAnimationFrame(() => navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.focus({ preventScroll: true }));
   }, []);
 
   useEffect(() => {
+    if (journey || !aboutReturnFocusRef.current) return;
+    aboutReturnFocusRef.current = false;
+    navRef.current?.querySelector<HTMLButtonElement>('[data-category="about"]')?.focus({ preventScroll: true });
+  }, [journey]);
+
+  useEffect(() => {
     if (!journey) return;
     if (journey.arrived) titleRef.current?.focus({ preventScroll: true });
     function keydown(event: KeyboardEvent) {
+      if (journey?.id === "about" && rootRef.current?.querySelector(".about-galaxy")) return;
       if (event.key === "Escape") { event.preventDefault(); returnHome(); }
       if (event.key === "Tab" && journey?.arrived) {
         event.preventDefault(); returnRef.current?.focus();
@@ -64,7 +79,7 @@ export function LandingScene() {
 
   const selected = CATEGORIES.find(category => category.id === journey?.id);
   return (
-    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
+    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
       <div className="scene-content" aria-hidden={journey ? true : undefined} inert={journey ? true : undefined}>
         <LandscapeBackground />
         <div className="scene-introduction">
@@ -83,8 +98,9 @@ export function LandingScene() {
         </footer>
       </div>
       <StarfieldCanvas rootRef={rootRef} navRef={navRef} paused={paused || Boolean(journey)} />
-      {journey && !journey.arrived && <GalaxyTransition origin={journey.origin} reduced={reduceMotion || manualPause} onComplete={arrive} />}
-      {journey?.arrived && <section className="destination" role="dialog" aria-modal="true" aria-labelledby="destination-title">
+      {journey?.id === "about" && <AboutGalaxy origin={journey.origin} reduced={reduceMotion || manualPause} onArrive={arrive} onExit={returnHome} onExitStart={departAbout} />}
+      {journey && journey.id !== "about" && !journey.arrived && <GalaxyTransition origin={journey.origin} reduced={reduceMotion || manualPause} onComplete={arrive} />}
+      {journey?.arrived && journey.id !== "about" && <section className="destination" role="dialog" aria-modal="true" aria-labelledby="destination-title">
         <div className="destination-stars" aria-hidden="true" />
         <div className="destination-content">
           <OrbitMark />
@@ -96,7 +112,7 @@ export function LandingScene() {
         </div>
         <span className="destination-signature">ADITI JHA · A PERSONAL UNIVERSE</span>
       </section>}
-      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? `${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
+      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. Crimson nebula. Escape returns to the mountains." : `${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
     </main>
   );
 }
