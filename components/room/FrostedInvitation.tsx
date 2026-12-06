@@ -2,6 +2,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { ROOM, roomObject } from "@/lib/impossible-room/config";
+import { ROOM_INVITATION } from "@/lib/impossible-room/content";
 import { containsPoint } from "@/lib/impossible-room/entrance";
 import { projectPoint, type Camera } from "@/lib/impossible-room/math";
 
@@ -18,11 +19,11 @@ export function FrostedInvitation({ phase, camera, reduced, buttonRef, onDismiss
     "--frost-duration": `${reduced ? ROOM.reducedMs : ROOM.invitationRevealMs}ms`,
   } as CSSProperties}>
     <div className="room-frost-pane" aria-hidden="true" />
-    <button className="room-frost-dismiss" ref={buttonRef} aria-label="Click the glowing object." aria-disabled={phase === "revealing"} onClick={event => {
+    <button className="room-frost-dismiss" ref={buttonRef} aria-label={ROOM_INVITATION} aria-disabled={phase === "revealing"} onClick={event => {
       // Pointer input is resolved against the real, transformed touch target;
       // keyboard activation of this full-screen button simply clears the glass.
       const target = event.currentTarget.closest(".impossible-room")?.querySelector<HTMLElement>('.room-hotspot[data-object="mirror"]')?.getBoundingClientRect();
       onDismiss(Boolean(event.detail && target && containsPoint(target, event.clientX, event.clientY)));
-    }}><span className="room-frost-copy">Click the glowing object.</span></button>
+    }}><span className="room-frost-copy">{ROOM_INVITATION}</span></button>
   </div>;
 }

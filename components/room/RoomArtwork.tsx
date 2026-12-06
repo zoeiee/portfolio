@@ -5,25 +5,33 @@ import { ROOM, ROOM_OBJECTS } from "@/lib/impossible-room/config";
 import { chapterFor, type RoomObjectId } from "@/lib/impossible-room/content";
 import { hotspotBounds, type Camera } from "@/lib/impossible-room/math";
 
-export function RoomArtwork({ camera, active, overview, mirrorFirst, enabled, paused, reduced, onChoose, onLoad, onError }: {
-  camera: Camera; active: RoomObjectId | null; overview: boolean; mirrorFirst: boolean; enabled: boolean; paused: boolean; reduced: boolean;
+export function RoomArtwork({ camera, active, overview, emphasis, mirrorFirst, selectable, enabled, paused, reduced, onChoose, onLoad, onError }: {
+  camera: Camera; active: RoomObjectId | null; overview: boolean; emphasis: RoomObjectId | null; mirrorFirst: boolean; selectable: readonly RoomObjectId[]; enabled: boolean; paused: boolean; reduced: boolean;
   onChoose: (id: RoomObjectId) => void; onLoad: () => void; onError: () => void;
 }) {
-  return <div className="room-artwork" data-active={active || undefined} data-paused={paused || undefined} data-mirror-first={mirrorFirst || undefined}>
-    <div className="room-image-extension" style={{ backgroundImage: `url(${ROOM.image})` }} aria-hidden="true" />
+  const loaded = useRef(new Set<string>());
+  function imageLoaded(id: string) { loaded.current.add(id); if (loaded.current.size === 2) onLoad(); }
+  return <div className="room-artwork" data-active={active || undefined} data-emphasis={emphasis || undefined} data-paused={paused || undefined} data-mirror-first={mirrorFirst || undefined}>
+    <div className="room-image-extension" style={{ backgroundImage: `url(${ROOM.extension})` }} aria-hidden="true" />
     <div className="room-projection" style={{ transform: `translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.scale})`, "--inverse-scale": 1 / camera.scale, transitionDuration: `${reduced ? ROOM.reducedMs : ROOM.cameraMs}ms`, transitionTimingFunction: ROOM.easing } as CSSProperties}>
-      {/* Native sizing and the same transform are shared by artwork, masks and
-          HTML controls. No percentage coordinates are mapped onto a cover crop. */}
+      {/* The outpaint supplies only the surrounding architecture. The original
+          centre, lighting masks and HTML targets share an unchanged coordinate
+          system; every viewport maps them through this one camera transform. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="room-original" src={ROOM.image} width={ROOM.width} height={ROOM.height} alt="A painted room where a second interior hangs upside down from the ceiling: a desk, bed, books and cats above a sitting room, with blue windows and warm lamplight." fetchPriority="high" onLoad={onLoad} onError={onError} draggable={false} />
+      <img className="room-painted-extension" src={ROOM.extension} width={ROOM.sceneWidth} height={ROOM.height} style={{left:ROOM.sceneLeft,width:ROOM.sceneWidth,height:ROOM.height}} alt="" aria-hidden="true" onLoad={() => imageLoaded("extension")} onError={onError} draggable={false} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="room-original" src={ROOM.image} width={ROOM.width} height={ROOM.height} alt="A painted room where a second interior hangs upside down from the ceiling: a desk, bed, books and cats above a sitting room, with blue windows and warm lamplight." fetchPriority="high" onLoad={() => imageLoaded("original")} onError={onError} draggable={false} />
       <svg className="room-object-light" viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} aria-hidden="true">
         <defs>
           <filter id="room-edge-softness" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" /></filter>
+          <filter id="room-mirror-halo" x="-100%" y="-80%" width="300%" height="260%"><feGaussianBlur stdDeviation="14" /></filter>
+          <linearGradient id="room-mirror-silver" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#f0ead2" stopOpacity=".65" /><stop offset=".45" stopColor="#c8e4df" stopOpacity=".2" /><stop offset=".7" stopColor="#f2e7c8" stopOpacity=".58" /><stop offset="1" stopColor="#bfd8d3" stopOpacity=".12" /></linearGradient>
           <linearGradient id="room-glass-sheen" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#d7e2da" stopOpacity="0" /><stop offset=".5" stopColor="#f6eed5" stopOpacity=".42" /><stop offset="1" stopColor="#d7e2da" stopOpacity="0" /></linearGradient>
           <clipPath id="room-window-mask"><path d={ROOM_OBJECTS.find(object => object.id === "window")!.path} /></clipPath>
           <clipPath id="room-mirror-mask"><path d={ROOM_OBJECTS[0].path} /></clipPath>
         </defs>
-        {ROOM_OBJECTS.map((object, i) => <g key={object.id} className="room-object-emphasis" data-object={object.id} data-lit={active === object.id || undefined} data-discover={overview && (!mirrorFirst || object.id === "mirror") || undefined} style={{ "--object-light": mirrorFirst && object.id === "mirror" ? .72 : object.intensity, "--glow-delay": `${i * -1.37}s`, color: object.glow } as CSSProperties}>
+        {ROOM_OBJECTS.map((object, i) => <g key={object.id} className="room-object-emphasis" data-object={object.id} data-lit={active === object.id || undefined} data-discover={overview && emphasis === object.id || undefined} style={{ "--object-light": object.intensity, "--glow-delay": `${i * -1.37}s`, color: object.glow } as CSSProperties}>
+          {object.id === "mirror" && <><path className="room-mirror-aura" d={object.path} fill="currentColor" stroke="currentColor" strokeWidth="22" filter="url(#room-mirror-halo)" /><path className="room-mirror-surface" d={object.path} fill="url(#room-mirror-silver)" /></>}
           <path className="room-object-bloom" d={object.path} fill="currentColor" stroke="currentColor" strokeWidth="10" filter="url(#room-edge-softness)" />
           <path className="room-object-edge" d={object.path} fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeWidth="1.4" />
         </g>)}
@@ -36,7 +44,7 @@ export function RoomArtwork({ camera, active, overview, mirrorFirst, enabled, pa
       <div className="room-lamp-breath room-lamp-near" aria-hidden="true" /><div className="room-lamp-breath room-lamp-far" aria-hidden="true" />
       <div className="room-hotspots" aria-label="Objects in the room" data-overview={overview || undefined}>
         {ROOM_OBJECTS.map(object => {
-          return <button key={object.id} className="room-hotspot" data-object={object.id} aria-label={`${chapterFor(object.id).object}: ${chapterFor(object.id).theme}`} aria-pressed={active === object.id} disabled={!enabled || mirrorFirst && object.id !== "mirror"} onClick={() => onChoose(object.id)}
+          return <button key={object.id} className="room-hotspot" data-object={object.id} aria-label={`${chapterFor(object.id).object}: ${chapterFor(object.id).theme}`} aria-pressed={active === object.id} disabled={!enabled || !selectable.includes(object.id)} onClick={() => onChoose(object.id)}
             style={hotspotBounds(camera, object)}>
             <span className="room-object-label">{chapterFor(object.id).object}</span>
           </button>;

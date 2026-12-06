@@ -1,6 +1,7 @@
 /** User-supplied copy. Keep facts, numbers and the distinction between career
  * direction and independent academic interests here, rather than in the UI. */
 export type RoomObjectId = "mirror" | "desk" | "bookshelf" | "frame" | "window" | "door";
+export const ROOM_INVITATION = "Begin with the mirror.";
 export type StoryChapter = {
   id: RoomObjectId;
   object: string;
@@ -15,10 +16,9 @@ export const CHAPTERS: readonly StoryChapter[] = [
   {
     id: "mirror", object: "Mirror", theme: "Who I am", heading: "Hi, I'm Aditi.",
     paragraphs: [
-      "I'm Aditi Jha, a biotechnology engineering undergraduate with a particular fondness for mathematics, programming and data.",
-      "I've always enjoyed working with numbers. There's something incredibly satisfying about taking a complicated problem, breaking it down, finding patterns and understanding what they're telling you.",
-      "My professional interests lie in data and business analytics, particularly within financial technology. I'm interested in how mathematical reasoning and computational tools can help businesses understand their performance, identify opportunities and make better decisions.",
-      "I also have a strong interest in computational neuroscience and astrophysics — two fields I pursue independently alongside my primary focus on analytics.",
+      "I'm Aditi Jha, an engineering undergraduate in India, particularly fond of mathematics, programming and data.",
+      "I enjoy working with numbers, finding patterns and understanding what the data is actually telling me. Analysis, to me, is simply an extension of how we naturally think — observing, questioning and drawing conclusions.",
+      "My professional interests lie in data and business analytics, particularly in financial technology. I'm interested in using quantitative reasoning and programming to understand business problems and make better-informed decisions.",
     ],
   },
   {
@@ -34,21 +34,20 @@ export const CHAPTERS: readonly StoryChapter[] = [
     id: "bookshelf", object: "Bookshelf", theme: "Technical knowledge", heading: "Things I've picked up along the way.",
     paragraphs: [],
     index: [
-      { heading: "Programming languages", items: ["Python", "C", "C++"] },
-      { heading: "Python libraries", items: ["NumPy", "pandas", "Matplotlib", "scikit-learn"] },
-      { heading: "Mathematical foundations", items: ["Calculus", "Linear algebra", "Probability", "Statistics"] },
-      { heading: "Data and introductory machine learning", items: ["Data preprocessing", "Exploratory data analysis", "Data visualisation", "Regression models", "Introductory classification", "Train/test splitting", "Feature scaling", "Model evaluation"] },
-      { heading: "Currently developing", items: ["SQL and database querying", "Business and financial analytics", "More advanced data analysis workflows"] },
+      { heading: "Programming Languages", items: ["Python", "C", "C++", "SQL", "MATLAB"] },
+      { heading: "Python Libraries", items: ["NumPy", "pandas", "Matplotlib", "Seaborn", "scikit-learn"] },
+      { heading: "Technical & Analytical Skills", items: ["Data Structures and Algorithms", "Object-Oriented Programming", "Data Preprocessing", "Exploratory Data Analysis", "Data Visualisation", "Statistical Analysis", "Regression and Introductory Classification", "Model Evaluation", "Database Querying", "Data Analysis Workflows", "Business and Financial Analytics"] },
+      { heading: "Design Tools", items: ["Figma"] },
     ],
   },
   {
     id: "frame", object: "Picture frame", theme: "Education", heading: "Meanwhile, at university.",
     paragraphs: [
-      "I'm pursuing a Bachelor of Technology in Biotechnology at Manipal University Jaipur.",
-      "My coursework introduced me to engineering from a biological perspective, while my interests have increasingly focused on mathematics, computation and data.",
+      "I'm pursuing a Bachelor of Technology (B.Tech) at Manipal University Jaipur.",
+      "Alongside my engineering coursework, my interests have increasingly focused on mathematics, computation and data.",
     ],
     record: {
-      institution: "Manipal University Jaipur", degree: "B.Tech — Biotechnology", dates: "Class of 2029 | 2025–2029", cgpa: "9.61/10", semesters: ["Semester I: 9.37 SGPA", "Semester II: 9.84 SGPA"],
+      institution: "Manipal University Jaipur", degree: "Bachelor of Technology (B.Tech)", dates: "Class of 2029 | 2025–2029", cgpa: "9.61/10", semesters: ["Semester I — 9.37 SGPA", "Semester II — 9.84 SGPA"],
     },
   },
   {

@@ -1,40 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ROOM, ROOM_OBJECTS } from "./impossible-room/config.ts";
-import { CHAPTERS, CHAPTER_ORDER } from "./impossible-room/content.ts";
-import { fracturePolygons, hotspotBounds, initialStory, nextUnvisited, projectPoint, roomCamera, rotatedOrder, ScrollIntent, storyReducer } from "./impossible-room/math.ts";
-
-test("every starting object completes all six chapters once in the rotated canonical order", () => {
-  for (const first of CHAPTER_ORDER) {
-    let state = storyReducer(initialStory, { type: "choose", id: first });
-    const order = rotatedOrder(first);
-    for (const id of order) {
-      assert.equal(state.active, id); assert.equal(state.phase, "focusing");
-      // Repeated wheel actions cannot step through a camera relocation.
-      assert.equal(storyReducer(state, { type: "next" }), state);
-      state = storyReducer(state, { type: "settled" });
-      state = storyReducer(state, { type: "next" });
-    }
-    assert.equal(state.phase, "complete");
-    assert.deepEqual(state.visited, order);
-    assert.equal(new Set(state.visited).size, 6);
-  }
-  assert.deepEqual(rotatedOrder("window"), ["window", "door", "mirror", "desk", "bookshelf", "frame"]);
-});
-
-test("manual exploration, overview and revisits preserve progress without repeating completed chapters", () => {
-  let state = storyReducer(initialStory, { type: "choose", id: "mirror" });
-  state = storyReducer(state, { type: "settled" });
-  state = storyReducer(state, { type: "choose", id: "bookshelf" });
-  assert.equal(state.shown, "mirror", "old copy remains available to fade while the camera moves");
-  state = storyReducer(state, { type: "settled" });
-  state = storyReducer(state, { type: "overview" });
-  assert.deepEqual(state.visited, ["mirror", "bookshelf"]);
-  state = storyReducer(state, { type: "choose", id: "mirror" });
-  state = storyReducer(state, { type: "settled" });
-  assert.deepEqual(state.visited, ["mirror", "bookshelf"]);
-  assert.equal(nextUnvisited(state.order, "mirror", state.visited), "desk");
-});
+import { CHAPTERS } from "./impossible-room/content.ts";
+import { fracturePolygons, hotspotBounds, projectPoint, roomCamera, ScrollIntent } from "./impossible-room/math.ts";
 
 test("scroll progression needs the end of reading, a fresh gesture and a settled chapter", () => {
   const gate = new ScrollIntent(); gate.reset(0, false);
@@ -52,10 +20,14 @@ test("scroll progression needs the end of reading, a fresh gesture and a settled
 });
 
 test("artwork coordinates, glow paths and accessible hotspot bounds share one camera transform", () => {
-  for (const [width,height] of [[1440,900],[1024,768],[390,844],[320,568],[844,390]]) {
+  for (const [width,height] of [[1440,900],[1920,1080],[1366,768],[1024,768],[390,844],[320,568],[844,390]]) {
     const overview = roomCamera(width,height);
     assert.ok(ROOM.width * overview.scale <= width + .01);
     assert.ok(ROOM.height * overview.scale <= height + .01);
+    if ([1440,1920,1366].includes(width)) {
+      assert.ok(overview.x+ROOM.sceneLeft*overview.scale <= 0);
+      assert.ok(overview.x+(ROOM.sceneLeft+ROOM.sceneWidth)*overview.scale >= width);
+    }
     for (const object of ROOM_OBJECTS) {
       const box = object.bounds;
       assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1 && box.y + box.height <= 1);
@@ -65,6 +37,10 @@ test("artwork coordinates, glow paths and accessible hotspot bounds share one ca
       assert.ok(touchWidth >= 43.99);
       const target = hotspotBounds(overview,object);
       assert.ok(target.left >= 0 && target.top >= 0 && target.left+target.width <= ROOM.width && target.top+target.height <= ROOM.height);
+      const coordinates=object.path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+      const xs=coordinates.filter((_,i)=>i%2===0), ys=coordinates.filter((_,i)=>i%2===1);
+      assert.ok(target.left <= Math.min(...xs)-.7 && target.left+target.width >= Math.max(...xs)+.7,`${object.id} horizontal edge stays clickable`);
+      assert.ok(target.top <= Math.min(...ys)-.7 && target.top+target.height >= Math.max(...ys)+.7,`${object.id} vertical edge stays clickable`);
       if (object.id === "frame") assert.ok(target.left+target.width <= hotspotBounds(overview,ROOM_OBJECTS[0]).left);
       const focus = roomCamera(width,height,object);
       assert.ok([focus.x,focus.y,focus.scale].every(Number.isFinite));
@@ -83,13 +59,24 @@ test("fractured painting has six shared irregular seams from the exact impact po
   });
 });
 
-test("editable content retains the supplied academic values and honest foundational skill index", () => {
+test("revised content contains the exact supplied skills, introduction and academic record", () => {
   const education = CHAPTERS.find(chapter => chapter.id === "frame")!;
   assert.equal(education.record?.cgpa,"9.61/10");
-  assert.deepEqual(education.record?.semesters,["Semester I: 9.37 SGPA","Semester II: 9.84 SGPA"]);
+  assert.deepEqual(education.record?.semesters,["Semester I — 9.37 SGPA","Semester II — 9.84 SGPA"]);
+  assert.equal(education.record?.degree,"Bachelor of Technology (B.Tech)");
   assert.equal(education.record?.dates,"Class of 2029 | 2025–2029");
   const skills = CHAPTERS.find(chapter => chapter.id === "bookshelf")!.index!;
-  assert.deepEqual(skills[0].items,["Python","C","C++"]);
-  assert.ok(skills.at(-1)!.items.includes("SQL and database querying"));
+  assert.deepEqual(skills,[
+    {heading:"Programming Languages",items:["Python","C","C++","SQL","MATLAB"]},
+    {heading:"Python Libraries",items:["NumPy","pandas","Matplotlib","Seaborn","scikit-learn"]},
+    {heading:"Technical & Analytical Skills",items:["Data Structures and Algorithms","Object-Oriented Programming","Data Preprocessing","Exploratory Data Analysis","Data Visualisation","Statistical Analysis","Regression and Introductory Classification","Model Evaluation","Database Querying","Data Analysis Workflows","Business and Financial Analytics"]},
+    {heading:"Design Tools",items:["Figma"]},
+  ]);
+  assert.ok(!JSON.stringify(CHAPTERS).match(/biotechnology/i));
+  assert.ok(!JSON.stringify(skills).match(/Currently Developing|Mathematical Foundations|Data and Introductory Machine Learning/i));
+  const intro=CHAPTERS.find(chapter=>chapter.id==="mirror")!;
+  assert.equal(intro.paragraphs.length,3);
+  assert.equal(intro.paragraphs[0],"I'm Aditi Jha, an engineering undergraduate in India, particularly fond of mathematics, programming and data.");
+  assert.ok(!intro.paragraphs.join(" ").match(/neuroscience|astrophysics/i));
   assert.ok(!JSON.stringify(skills).match(/TensorFlow|PyTorch|Tableau|Power BI/));
 });

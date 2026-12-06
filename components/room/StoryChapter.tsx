@@ -4,7 +4,7 @@ import type { StoryChapter as Chapter } from "@/lib/impossible-room/content";
 export function StoryChapter({ chapter, readingRef, headingRef, onScroll }: {
   chapter: Chapter; readingRef: RefObject<HTMLDivElement | null>; headingRef: RefObject<HTMLHeadingElement | null>; onScroll: () => void;
 }) {
-  return <div className="room-reading-scroll" ref={readingRef} tabIndex={0} aria-label={`${chapter.object} story. Scroll to read, then scroll again to continue.`} onScroll={onScroll}>
+  return <div className="room-reading-scroll" ref={readingRef} data-chapter={chapter.id} tabIndex={0} aria-label={`${chapter.object} story. Scroll to read, then scroll again to continue.`} onScroll={onScroll}>
     <div className="room-reading-content" key={chapter.id}>
       <p className="room-chapter-theme">{chapter.object}<span aria-hidden="true"> · </span>{chapter.theme}</p>
       <h3 id="room-chapter-heading" ref={headingRef} tabIndex={-1}>{chapter.heading}</h3>

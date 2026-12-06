@@ -1,5 +1,4 @@
 import { ROOM, ROOM_OBJECTS, type RoomObject } from "./config.ts";
-import { CHAPTER_ORDER, type RoomObjectId } from "./content.ts";
 
 export type Camera = { x: number; y: number; scale: number };
 export function roomCamera(width: number, height: number, object?: RoomObject): Camera {
@@ -7,13 +6,13 @@ export function roomCamera(width: number, height: number, object?: RoomObject): 
   const availableHeight = object && mobile ? height * .53 : height;
   const base = Math.min(width / ROOM.width, availableHeight / ROOM.height);
   const scale = base * (object ? mobile ? 1.6 : object.zoom : 1);
-  if (!object) return { x: (width - ROOM.width * scale) / 2, y: (height - ROOM.height * scale) / 2, scale };
+  if (!object) return { x: (width - ROOM.sceneWidth * scale) / 2 - ROOM.sceneLeft * scale, y: (height - ROOM.height * scale) / 2, scale };
   const desiredX = width * (mobile ? .5 : object.side === "right" ? .28 : .72);
   const desiredY = mobile ? height * .285 : height * .46;
   const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-  // A blurred, stationary extension fills the outer viewport. These bounds keep
-  // the actual original image in view and never reveal unpainted hidden surfaces.
-  const x = clamp(desiredX - object.focal.x * ROOM.width * scale, Math.min(0, width - ROOM.width * scale), Math.max(0, width - ROOM.width * scale));
+  // The painted surroundings share this camera. Pan only within that extended
+  // canvas; the original objects retain their native image-space coordinates.
+  const x = clamp(desiredX - object.focal.x * ROOM.width * scale, width - (ROOM.sceneWidth + ROOM.sceneLeft) * scale, -ROOM.sceneLeft * scale);
   const y = clamp(desiredY - object.focal.y * ROOM.height * scale, Math.min(0, availableHeight - ROOM.height * scale), Math.max(0, availableHeight - ROOM.height * scale));
   return { x, y, scale };
 }
@@ -34,18 +33,6 @@ export function hotspotBounds(camera: Camera, object: RoomObject) {
     left = Math.min(left, mirrorLeft - width - 2 / camera.scale);
   }
   return { left: Math.max(0, Math.min(ROOM.width - width, left)), top, width, height };
-}
-export function rotatedOrder(id: RoomObjectId) {
-  const start = CHAPTER_ORDER.indexOf(id);
-  return [...CHAPTER_ORDER.slice(start), ...CHAPTER_ORDER.slice(0, start)];
-}
-export function nextUnvisited(order: readonly RoomObjectId[], current: RoomObjectId, visited: readonly RoomObjectId[]) {
-  const start = order.indexOf(current);
-  for (let step = 1; step <= order.length; step++) {
-    const id = order[(start + step) % order.length];
-    if (!visited.includes(id)) return id;
-  }
-  return null;
 }
 
 /** Momentum cannot carry over a chapter boundary. After reaching the end of
@@ -80,24 +67,6 @@ export class ScrollIntent {
   }
 }
 
-export type RoomStory = { phase: "overview" | "focusing" | "reading" | "complete"; active: RoomObjectId | null; shown: RoomObjectId | null; order: RoomObjectId[]; visited: RoomObjectId[] };
-export const initialStory: RoomStory = { phase: "overview", active: null, shown: null, order: [], visited: [] };
-export type StoryAction = { type: "choose"; id: RoomObjectId } | { type: "settled" } | { type: "next" } | { type: "previous" } | { type: "overview" };
-export function storyReducer(state: RoomStory, action: StoryAction): RoomStory {
-  if (action.type === "overview") return { ...state, phase: "overview", active: null };
-  if (action.type === "choose") return { ...state, phase: "focusing", active: action.id, order: state.order.length ? state.order : rotatedOrder(action.id) };
-  if (action.type === "settled" && state.active && state.phase === "focusing") return { ...state, phase: "reading", shown: state.active, visited: state.visited.includes(state.active) ? state.visited : [...state.visited, state.active] };
-  if (state.phase !== "reading" || !state.active) return state;
-  if (action.type === "next") {
-    const next = nextUnvisited(state.order, state.active, state.visited);
-    return next ? { ...state, phase: "focusing", active: next } : { ...state, phase: "complete", active: null };
-  }
-  if (action.type === "previous") {
-    const index = state.order.indexOf(state.active);
-    return index > 0 ? { ...state, phase: "focusing", active: state.order[index - 1] } : state;
-  }
-  return state;
-}
 
 export function fracturePolygons(origin: { x: number; y: number }) {
   const edge = [{ x: 0, y: 0 }, { x: .58, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: .32, y: 1 }, { x: 0, y: 1 }];
