@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEven
 import { ROOM, roomObject } from "@/lib/impossible-room/config";
 import { CHAPTERS, CHAPTER_ORDER, ROOM_INVITATION, chapterFor, type RoomObjectId } from "@/lib/impossible-room/content";
 import { roomCamera, ScrollIntent } from "@/lib/impossible-room/math";
-import { canChoose, guidedTarget, initialStory, nextStoryTarget, storyReducer, transitionActive, type StoryAction } from "@/lib/impossible-room/navigation";
+import { canChoose, guidedTarget, illuminatedObjects, initialStory, nextStoryTarget, storyReducer, transitionActive, type StoryAction } from "@/lib/impossible-room/navigation";
 import { initialInvitation, invitationReducer } from "@/lib/impossible-room/entrance";
 import type { Point } from "@/lib/scene-config";
 import { AboutRoomEntry } from "./AboutRoomEntry";
@@ -48,11 +48,13 @@ export default function ImpossibleRoom({ origin, reduced, direct = false, onArri
   const camera = roomCamera(size.width, size.height, activeObject);
   const shown = story.shown ? chapterFor(story.shown) : null;
   const next = nextStoryTarget(story);
-  const resume = guidedTarget(story);
   const currentIndex = story.active ? CHAPTER_ORDER.indexOf(story.active) : -1;
   const revisiting = currentIndex >= 0 && currentIndex <= story.furthestCompleted;
   const overviewReady = story.phase === "overview";
-  const emphasis = story.active || (overviewReady ? resume : null);
+  const revealed = invitation.phase === "dismissed";
+  const illuminated = illuminatedObjects(story,revealed);
+  const emphasis = illuminated.length === 1 ? illuminated[0] : null;
+  const fogged = invitation.phase === "visible" || invitation.phase === "revealing";
   const selectable = CHAPTER_ORDER.filter(id => canChoose(story,id));
   const progress = story.phase === "complete" ? 6 : currentIndex >= 0 ? currentIndex+1 : story.completed.length;
   const completedLabel = `${story.completed.length} ${story.completed.length === 1 ? "chapter" : "chapters"} completed`;
@@ -135,23 +137,22 @@ export default function ImpossibleRoom({ origin, reduced, direct = false, onArri
     root.current?.focus({ preventScroll: true }); intent.current.reset(performance.now(),false);
     send({ type:"choose",id });
   }, [send]);
-  const dismissInvitation = useCallback((mirror: boolean) => {
+  const dismissInvitation = useCallback(() => {
     if (invitation.phase !== "visible" || invitationAccepted.current || model.current.phase === "returning") return;
     invitationAccepted.current = true; if (menu.current) menu.current.open = false;
-    dispatchInvitation({ type:"dismiss",mirror });
+    dispatchInvitation({ type:"dismiss" });
   }, [invitation.phase]);
   useEffect(() => {
     if (invitation.phase !== "revealing" || exiting) return;
     const timer = setTimeout(() => {
       if (model.current.phase === "returning") return;
-      dispatchInvitation({ type:"revealed" }); if (invitation.activateMirror) beginChapter("mirror");
+      dispatchInvitation({ type:"revealed" });
     },reduced ? ROOM.reducedMs : ROOM.invitationRevealMs);
     return () => clearTimeout(timer);
-  }, [invitation.phase,invitation.activateMirror,exiting,reduced,beginChapter]);
+  }, [invitation.phase,exiting,reduced]);
   const choose = useCallback((id: RoomObjectId) => {
-    if (invitation.phase === "visible") { if (id === "mirror") dismissInvitation(true); return; }
     if (invitation.phase === "dismissed") beginChapter(id);
-  }, [invitation.phase,dismissInvitation,beginChapter]);
+  }, [invitation.phase,beginChapter]);
   function advance() {
     const state = model.current;
     if (state.phase !== "reading" || !state.active || !readMetrics(state.active,state.transitionId)) return;
@@ -197,20 +198,19 @@ export default function ImpossibleRoom({ origin, reduced, direct = false, onArri
   return <section ref={root} className="impossible-room" role="dialog" aria-modal="true" aria-labelledby="room-dialog-title" aria-describedby="room-description" tabIndex={-1} onKeyDown={keyboard} onWheel={wheel} onTouchStart={touchStart} onTouchEnd={touchEnd}
     data-phase={story.phase} data-invitation={invitation.phase} data-object={story.active || undefined} data-camera-target={story.active || "overview"} data-transition={transitionActive(story) || undefined} data-side={activeObject?.side} data-paused={still || undefined} data-reduced={reduced || undefined} data-visited={story.visited.join(",")} data-completed={story.completed.join(",")} data-furthest-completed={story.furthestCompleted} data-started={story.started} data-transition-id={story.transitionId} data-ready={ready || undefined}>
     <h2 id="room-dialog-title" className="sr-only">About Me — The Impossible Room</h2>
-    <p id="room-description" className="sr-only">The glowing Mirror opens the first chapter. Read each story, then scroll again or use Continue. View Room preserves your progress. Start Again clears it. Escape returns to the mountains.</p>
-    <RoomArtwork key={attempt} camera={camera} active={story.active} overview={overviewReady} emphasis={emphasis} mirrorFirst={!story.started} selectable={selectable} enabled={arrived && !exiting && overviewReady && invitation.phase !== "revealing"} paused={still} reduced={reduced} onChoose={choose} onLoad={loaded} onError={failed} />
-    <RoomDust paused={still || !arrived || exiting} />
+    <p id="room-description" className="sr-only">Dismiss the fog, then choose the golden, sparkling Mirror to begin. Read each story, then scroll again or use Continue. View Room preserves your progress. Start Again clears it. After all six stories, each object sparkles and can be revisited. Escape returns to the mountains.</p>
+    <RoomArtwork key={attempt} camera={camera} active={story.active} overview={overviewReady} emphasis={emphasis} illuminated={illuminated} mirrorFirst={!story.started} selectable={selectable} enabled={arrived && !exiting && overviewReady && revealed} paused={still} reduced={reduced} onChoose={choose} onLoad={loaded} onError={failed} />
+    <RoomDust paused={still || !arrived || exiting || !revealed} />
     <div className="room-reading-veil" aria-hidden="true" />
-    <header className="room-controls"><div className="room-return-controls"><button onClick={() => exit()} disabled={exiting}>Return to the mountains</button>{arrived && !overviewReady && story.phase !== "complete" && <button onClick={() => overview()} disabled={exiting}>View Room</button>}</div><button className="room-motion" aria-pressed={paused || reduced} onClick={() => setPaused(value => !value)} disabled={reduced || exiting} aria-label={reduced ? "Reduced motion is enabled" : paused ? "Resume room atmosphere" : "Pause room atmosphere"}><span aria-hidden="true">{paused || reduced ? "▷" : "Ⅱ"}</span><span>{reduced ? "Reduced motion" : paused ? "Resume" : "Pause motion"}</span></button></header>
-    {overviewReady && invitation.phase === "dismissed" && !story.started && <p className="room-start-hint">{ROOM_INVITATION}</p>}
+    <header className="room-controls" inert={fogged || undefined} aria-hidden={fogged || undefined}><div className="room-return-controls"><button onClick={() => exit()} disabled={exiting}>Return to the mountains</button>{arrived && !overviewReady && story.phase !== "complete" && <button onClick={() => overview()} disabled={exiting}>View Room</button>}</div><button className="room-motion" aria-pressed={paused || reduced} onClick={() => setPaused(value => !value)} disabled={reduced || exiting} aria-label={reduced ? "Reduced motion is enabled" : paused ? "Resume room atmosphere" : "Pause room atmosphere"}><span aria-hidden="true">{paused || reduced ? "▷" : "Ⅱ"}</span><span>{reduced ? "Reduced motion" : paused ? "Resume" : "Pause motion"}</span></button></header>
     {shown && <article className="room-reader" data-treatment={shown.id} data-side={roomObject(shown.id).side} data-visible={story.phase === "reading" || undefined} aria-labelledby="room-chapter-heading" aria-hidden={story.phase !== "reading" || undefined} inert={story.phase !== "reading" ? true : undefined}>
       <StoryChapter chapter={shown} readingRef={reading} headingRef={chapterHeading} onScroll={() => readMetrics(shown.id,story.transitionId)} />
       <footer className="room-reading-footer"><p aria-live="polite">{story.reading.atEnd ? next ? `${revisiting ? "Scroll again to resume at" : "Scroll again for"} the ${chapterFor(next).object.toLowerCase()}.` : "You've explored all six objects." : "Scroll to read."}</p><div><button onClick={() => { root.current?.focus({ preventScroll:true }); send({ type:"previous" }); }} disabled={currentIndex <= 0 || !story.visited.includes(CHAPTER_ORDER[currentIndex-1])}>Previous</button><button onClick={advance} disabled={!story.reading.atEnd}>{next ? revisiting ? "Resume story" : "Continue" : "Finish exploring"}</button></div></footer>
     </article>}
     {story.phase === "complete" && <div className="room-completion"><p className="room-small-label">All six objects explored</p><h3 ref={completionHeading} tabIndex={-1}>A little more of me.</h3><p>The room is still yours to explore.</p><div><button onClick={() => overview()}>View Room</button><button onClick={() => overview(true)}>Start Again</button><button onClick={() => exit()}>Return Home</button></div></div>}
-    {arrived && <footer className="room-navigation"><div className="room-progress-controls"><span className="room-progress" aria-label={`${currentIndex >= 0 ? `Chapter ${currentIndex+1} of 6. ` : ""}${completedLabel}.`}>{String(progress).padStart(2,"0")}<span aria-hidden="true"> / </span>06</span>{story.started && story.phase !== "complete" && <button className="room-start-again" onClick={() => overview(true)} disabled={exiting}>Start Again</button>}</div><details ref={menu} className="room-object-menu"><summary>Objects</summary><nav aria-label="Choose an About Me chapter">{CHAPTERS.map(chapter => <button key={chapter.id} onClick={() => choose(chapter.id)} disabled={!canChoose(story,chapter.id) || invitation.phase === "revealing"} aria-label={`${chapter.object}: ${chapter.theme}${story.completed.includes(chapter.id) ? ", completed" : story.visited.includes(chapter.id) ? ", viewed" : ""}`} aria-current={story.active === chapter.id ? "step" : undefined}><span>{chapter.object}</span><span className="room-menu-theme">{chapter.theme}</span>{story.completed.includes(chapter.id) && <span className="room-visited-mark" aria-hidden="true">✓</span>}</button>)}</nav></details></footer>}
+    {arrived && <footer className="room-navigation" inert={fogged || undefined} aria-hidden={fogged || undefined}><div className="room-progress-controls"><span className="room-progress" aria-label={`${currentIndex >= 0 ? `Chapter ${currentIndex+1} of 6. ` : ""}${completedLabel}.`}>{String(progress).padStart(2,"0")}<span aria-hidden="true"> / </span>06</span>{story.started && story.phase !== "complete" && <button className="room-start-again" onClick={() => overview(true)} disabled={exiting}>Start Again</button>}</div><details ref={menu} className="room-object-menu"><summary>Objects</summary><nav aria-label="Choose an About Me chapter">{CHAPTERS.map(chapter => <button key={chapter.id} onClick={() => choose(chapter.id)} disabled={!revealed || !canChoose(story,chapter.id)} aria-label={`${chapter.object}: ${chapter.theme}${story.completed.includes(chapter.id) ? ", completed" : story.visited.includes(chapter.id) ? ", viewed" : ""}`} aria-current={story.active === chapter.id ? "step" : undefined}><span>{chapter.object}</span><span className="room-menu-theme">{chapter.theme}</span>{story.completed.includes(chapter.id) && <span className="room-visited-mark" aria-hidden="true">✓</span>}</button>)}</nav></details></footer>}
     {!arrived && !direct && !exiting && <AboutRoomEntry origin={origin} reduced={reduced} ready={ready && !error} onComplete={arrive} />}
-    {arrived && (invitation.phase === "visible" || invitation.phase === "revealing") && <FrostedInvitation phase={invitation.phase} camera={camera} reduced={reduced} buttonRef={invitationButton} onDismiss={dismissInvitation} />}
+    {arrived && fogged && <FrostedInvitation phase={invitation.phase as "visible" | "revealing"} reduced={reduced} buttonRef={invitationButton} onDismiss={dismissInvitation} />}
     {error && <div className="room-error" role="alert"><p>The room artwork could not be loaded.</p><button onClick={() => { setError(false); setReady(false); setAttempt(value => value+1); }}>Try again</button></div>}
     <span className="sr-only" role="status" aria-live="polite">{exiting ? "Returning to the mountains." : !arrived ? "Opening the painted canvas." : story.phase === "focusing" ? `Approaching the ${story.active && chapterFor(story.active).object.toLowerCase()}.` : story.phase === "overviewing" ? "Returning to the full room." : story.phase === "complete" ? "All six stories explored." : overviewReady ? invitation.phase === "visible" ? ROOM_INVITATION : invitation.phase === "revealing" ? "Revealing the room." : !story.started ? ROOM_INVITATION : "Room overview. Completed chapters and the current story are available." : `${story.active && chapterFor(story.active).object}. ${completedLabel}.`}</span>
   </section>;

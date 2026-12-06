@@ -68,8 +68,8 @@ test("revised content contains the exact supplied skills, introduction and acade
   const skills = CHAPTERS.find(chapter => chapter.id === "bookshelf")!.index!;
   assert.deepEqual(skills,[
     {heading:"Programming Languages",items:["Python","C","C++","SQL","MATLAB"]},
-    {heading:"Python Libraries",items:["NumPy","pandas","Matplotlib","Seaborn","scikit-learn"]},
-    {heading:"Technical & Analytical Skills",items:["Data Structures and Algorithms","Object-Oriented Programming","Data Preprocessing","Exploratory Data Analysis","Data Visualisation","Statistical Analysis","Regression and Introductory Classification","Model Evaluation","Database Querying","Data Analysis Workflows","Business and Financial Analytics"]},
+    {heading:"Python Libraries",items:["NumPy","Pandas","Matplotlib","Seaborn","Scikit-learn","Tensor-flow"]},
+    {heading:"Technical & Analytical Skills",items:["Data Structures and Algorithms (DSA)","Object-Oriented Programming (OOP)","Data Preprocessing","Exploratory Data Analysis (EDA)","Data Visualisation","Statistical Analysis","Model Evaluation","ML Algorithms","Database Querying","Data Analysis Workflows","Business and Financial Analytics"]},
     {heading:"Design Tools",items:["Figma"]},
   ]);
   assert.ok(!JSON.stringify(CHAPTERS).match(/biotechnology/i));
@@ -78,5 +78,5 @@ test("revised content contains the exact supplied skills, introduction and acade
   assert.equal(intro.paragraphs.length,3);
   assert.equal(intro.paragraphs[0],"I'm Aditi Jha, an engineering undergraduate in India, particularly fond of mathematics, programming and data.");
   assert.ok(!intro.paragraphs.join(" ").match(/neuroscience|astrophysics/i));
-  assert.ok(!JSON.stringify(skills).match(/TensorFlow|PyTorch|Tableau|Power BI/));
+  assert.ok(!JSON.stringify(skills).match(/PyTorch|Tableau|Power BI/));
 });

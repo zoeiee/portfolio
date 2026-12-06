@@ -27,6 +27,15 @@ export type StoryAction =
 
 export const transitionActive = (state: RoomStory) => state.phase === "focusing" || state.phase === "overviewing";
 export const guidedTarget = (state: RoomStory): RoomObjectId | null => CHAPTER_ORDER[state.furthestCompleted + 1] || null;
+/** The invitation is completely opaque to navigation. After completion each
+ * object is independently enchanted in the overview; a revisit isolates one. */
+export function illuminatedObjects(state: RoomStory, revealed: boolean): readonly RoomObjectId[] {
+  if (!revealed || state.phase === "entering" || state.phase === "returning") return [];
+  if (state.active) return [state.active];
+  if (state.completed.length === CHAPTER_ORDER.length) return CHAPTER_ORDER;
+  const next = guidedTarget(state);
+  return state.phase === "overview" && next ? [next] : [];
+}
 export function nextStoryTarget(state: RoomStory): RoomObjectId | null {
   if (!state.active) return guidedTarget(state);
   const index = CHAPTER_ORDER.indexOf(state.active);

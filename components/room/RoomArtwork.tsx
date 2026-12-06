@@ -4,9 +4,10 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { ROOM, ROOM_OBJECTS } from "@/lib/impossible-room/config";
 import { chapterFor, type RoomObjectId } from "@/lib/impossible-room/content";
 import { hotspotBounds, type Camera } from "@/lib/impossible-room/math";
+import { RoomSparkles } from "./RoomSparkles";
 
-export function RoomArtwork({ camera, active, overview, emphasis, mirrorFirst, selectable, enabled, paused, reduced, onChoose, onLoad, onError }: {
-  camera: Camera; active: RoomObjectId | null; overview: boolean; emphasis: RoomObjectId | null; mirrorFirst: boolean; selectable: readonly RoomObjectId[]; enabled: boolean; paused: boolean; reduced: boolean;
+export function RoomArtwork({ camera, active, overview, emphasis, illuminated, mirrorFirst, selectable, enabled, paused, reduced, onChoose, onLoad, onError }: {
+  camera: Camera; active: RoomObjectId | null; overview: boolean; emphasis: RoomObjectId | null; illuminated: readonly RoomObjectId[]; mirrorFirst: boolean; selectable: readonly RoomObjectId[]; enabled: boolean; paused: boolean; reduced: boolean;
   onChoose: (id: RoomObjectId) => void; onLoad: () => void; onError: () => void;
 }) {
   const loaded = useRef(new Set<string>());
@@ -25,13 +26,12 @@ export function RoomArtwork({ camera, active, overview, emphasis, mirrorFirst, s
         <defs>
           <filter id="room-edge-softness" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" /></filter>
           <filter id="room-mirror-halo" x="-100%" y="-80%" width="300%" height="260%"><feGaussianBlur stdDeviation="14" /></filter>
-          <linearGradient id="room-mirror-silver" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#f0ead2" stopOpacity=".65" /><stop offset=".45" stopColor="#c8e4df" stopOpacity=".2" /><stop offset=".7" stopColor="#f2e7c8" stopOpacity=".58" /><stop offset="1" stopColor="#bfd8d3" stopOpacity=".12" /></linearGradient>
           <linearGradient id="room-glass-sheen" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#d7e2da" stopOpacity="0" /><stop offset=".5" stopColor="#f6eed5" stopOpacity=".42" /><stop offset="1" stopColor="#d7e2da" stopOpacity="0" /></linearGradient>
           <clipPath id="room-window-mask"><path d={ROOM_OBJECTS.find(object => object.id === "window")!.path} /></clipPath>
           <clipPath id="room-mirror-mask"><path d={ROOM_OBJECTS[0].path} /></clipPath>
         </defs>
-        {ROOM_OBJECTS.map((object, i) => <g key={object.id} className="room-object-emphasis" data-object={object.id} data-lit={active === object.id || undefined} data-discover={overview && emphasis === object.id || undefined} style={{ "--object-light": object.intensity, "--glow-delay": `${i * -1.37}s`, color: object.glow } as CSSProperties}>
-          {object.id === "mirror" && <><path className="room-mirror-aura" d={object.path} fill="currentColor" stroke="currentColor" strokeWidth="22" filter="url(#room-mirror-halo)" /><path className="room-mirror-surface" d={object.path} fill="url(#room-mirror-silver)" /></>}
+        {ROOM_OBJECTS.map((object, i) => <g key={object.id} className="room-object-emphasis" data-object={object.id} data-lit={illuminated.includes(object.id) && active === object.id || undefined} data-discover={illuminated.includes(object.id) && active !== object.id || undefined} style={{ "--object-light": object.intensity, "--glow-delay": `${i * -1.37}s`, color: "#f0cc83" } as CSSProperties}>
+          {object.id === "mirror" && <path className="room-mirror-aura" d={object.path} fill="none" stroke="currentColor" strokeWidth="15" filter="url(#room-mirror-halo)" />}
           <path className="room-object-bloom" d={object.path} fill="currentColor" stroke="currentColor" strokeWidth="10" filter="url(#room-edge-softness)" />
           <path className="room-object-edge" d={object.path} fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeWidth="1.4" />
         </g>)}
@@ -41,6 +41,7 @@ export function RoomArtwork({ camera, active, overview, emphasis, mirrorFirst, s
           {[ [29,399],[37,431],[54,474],[31,618],[32,674],[48,719] ].map(([x,y],i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#d2e1dd" />)}
         </g>
       </svg>
+      <RoomSparkles objects={illuminated} paused={paused} />
       <div className="room-lamp-breath room-lamp-near" aria-hidden="true" /><div className="room-lamp-breath room-lamp-far" aria-hidden="true" />
       <div className="room-hotspots" aria-label="Objects in the room" data-overview={overview || undefined}>
         {ROOM_OBJECTS.map(object => {

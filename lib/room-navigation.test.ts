@@ -1,11 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTER_ORDER } from "./impossible-room/content.ts";
-import { canChoose, guidedTarget, initialStory, nextStoryTarget, storyReducer, type RoomStory } from "./impossible-room/navigation.ts";
+import { canChoose, guidedTarget, illuminatedObjects, initialStory, nextStoryTarget, storyReducer, type RoomStory } from "./impossible-room/navigation.ts";
 
 const settle = (state:RoomStory) => storyReducer(state,{type:"settled",transitionId:state.transitionId});
 function readEnd(state:RoomStory) { return storyReducer(state,{type:"read",id:state.active!,transitionId:state.transitionId,top:200,atEnd:true}); }
 function mirror() { return settle(storyReducer(storyReducer(initialStory,{type:"arrived"}),{type:"choose",id:"mirror"})); }
+
+test("fog hides all magic; completing the story enchants six separate objects, and revisits isolate one",()=>{
+  let state=storyReducer(initialStory,{type:"arrived"});
+  assert.deepEqual(illuminatedObjects(state,false),[]);
+  assert.deepEqual(illuminatedObjects(state,true),["mirror"]);
+  state=mirror();
+  for(let i=0;i<6;i++)state=settle(storyReducer(readEnd(state),{type:"next"}));
+  assert.equal(state.phase,"complete");
+  assert.deepEqual(illuminatedObjects(state,true),CHAPTER_ORDER);
+  state=settle(storyReducer(state,{type:"overview"}));
+  assert.deepEqual(illuminatedObjects(state,true),CHAPTER_ORDER);
+  state=settle(storyReducer(state,{type:"choose",id:"window"}));
+  assert.deepEqual(illuminatedObjects(state,true),["window"]);
+  state=settle(storyReducer(state,{type:"restart"}));
+  assert.deepEqual(illuminatedObjects(state,true),["mirror"]);
+  assert.deepEqual(illuminatedObjects(state,false),[]);
+});
 
 test("only Mirror can start, and navigation waits for real reading completion",()=>{
   const ready=storyReducer(initialStory,{type:"arrived"});

@@ -1,7 +1,7 @@
 /** User-supplied copy. Keep facts, numbers and the distinction between career
  * direction and independent academic interests here, rather than in the UI. */
 export type RoomObjectId = "mirror" | "desk" | "bookshelf" | "frame" | "window" | "door";
-export const ROOM_INVITATION = "Begin with the mirror.";
+export const ROOM_INVITATION = "Click on the most glowing object.";
 export type StoryChapter = {
   id: RoomObjectId;
   object: string;
@@ -17,7 +17,7 @@ export const CHAPTERS: readonly StoryChapter[] = [
     id: "mirror", object: "Mirror", theme: "Who I am", heading: "Hi, I'm Aditi.",
     paragraphs: [
       "I'm Aditi Jha, an engineering undergraduate in India, particularly fond of mathematics, programming and data.",
-      "I enjoy working with numbers, finding patterns and understanding what the data is actually telling me. Analysis, to me, is simply an extension of how we naturally think — observing, questioning and drawing conclusions.",
+      "I enjoy working with numbers, finding patterns and understanding what the data is telling me. To me, analysis is a natural extension of how we think — observing, questioning, comparing and drawing conclusions.",
       "My professional interests lie in data and business analytics, particularly in financial technology. I'm interested in using quantitative reasoning and programming to understand business problems and make better-informed decisions.",
     ],
   },
@@ -35,8 +35,8 @@ export const CHAPTERS: readonly StoryChapter[] = [
     paragraphs: [],
     index: [
       { heading: "Programming Languages", items: ["Python", "C", "C++", "SQL", "MATLAB"] },
-      { heading: "Python Libraries", items: ["NumPy", "pandas", "Matplotlib", "Seaborn", "scikit-learn"] },
-      { heading: "Technical & Analytical Skills", items: ["Data Structures and Algorithms", "Object-Oriented Programming", "Data Preprocessing", "Exploratory Data Analysis", "Data Visualisation", "Statistical Analysis", "Regression and Introductory Classification", "Model Evaluation", "Database Querying", "Data Analysis Workflows", "Business and Financial Analytics"] },
+      { heading: "Python Libraries", items: ["NumPy", "Pandas", "Matplotlib", "Seaborn", "Scikit-learn", "Tensor-flow"] },
+      { heading: "Technical & Analytical Skills", items: ["Data Structures and Algorithms (DSA)", "Object-Oriented Programming (OOP)", "Data Preprocessing", "Exploratory Data Analysis (EDA)", "Data Visualisation", "Statistical Analysis", "Model Evaluation", "ML Algorithms", "Database Querying", "Data Analysis Workflows", "Business and Financial Analytics"] },
       { heading: "Design Tools", items: ["Figma"] },
     ],
   },
@@ -55,16 +55,15 @@ export const CHAPTERS: readonly StoryChapter[] = [
     paragraphs: [
       "Outside my main academic and career interests, there are two subjects I keep finding myself drawn toward: computational neuroscience and astrophysics.",
       "I find it fascinating that mathematics and computation can help us understand things as different as the human brain and the universe.",
-      "I continue exploring both fields through independent study, scientific literature and computational experiments.",
+      "I continue exploring both fields through independent study, scientific literature and research papers, and small computational experiments and projects.",
     ],
   },
   {
     id: "door", object: "Door", theme: "Professional direction", heading: "Where I'm headed.",
     paragraphs: [
-      "I'm building my career in data and business analytics, with a particular focus on financial technology.",
-      "What interests me is the entire analytical process: understanding a problem, working with the data, identifying what matters and turning the findings into decisions that actually make a difference.",
-      "I'm particularly drawn to financial technology, where quantitative thinking, business understanding and programming come together.",
-      "My focus is on developing the technical depth and practical experience to contribute meaningfully in data analytics and business analytics roles.",
+      "I'm building my career in data and business analytics, with a focus on financial technology.",
+      "I enjoy using mathematics, programming and data to understand business problems and what informs a good decision.",
+      "My aim as a Data Analyst or Business Analyst is to help organisations interpret their data and make informed business decisions.",
     ],
   },
 ];
