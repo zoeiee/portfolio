@@ -122,31 +122,36 @@
 .room-completion { background: radial-gradient(ellipse at 20% 60%,#0d1731e6,transparent 80%); padding: 28px 0; }
 .room-completion > div { display: flex; flex-wrap: wrap; gap: 26px; }
 .room-error { position: absolute; z-index: 40; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 25px; background: #1c2c31; border: 1px solid #c8bd9a55; }
-.room-entry { position: absolute; inset: 0; z-index: 10; pointer-events: none; --room-peel: 0; --room-crack: 0; }
+.room-entry { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .room-entry[data-stage="waiting"] { background: transparent; }
 .room-fragments { position: absolute; inset: 0; perspective: 1100px; }
-.room-fragment { position: absolute; inset: 0; will-change: transform,opacity; backface-visibility: hidden; transform-style: preserve-3d; }
+.room-fragment { position: absolute; inset: 0; will-change: transform,opacity; backface-visibility: hidden; transform-style: preserve-3d; contain: layout paint style; }
 .room-fragment-snapshot, .room-fragment-snapshot > .scene-content, .room-fragment-sheen { position: absolute; inset: 0; }
 .room-fragment-snapshot > .scene-content { opacity: 1 !important; transition: none !important; }
+.room-fragment-snapshot { contain: strict; }
+.room-fragment-snapshot * { animation: none !important; transition: none !important; }
 .room-fragment-snapshot .scene-introduction { will-change: auto; }
-.room-fragment-sheen { opacity: calc(var(--room-peel) * .34); background: linear-gradient(110deg,#091a2d75,transparent 35%,#b7ad8d49 68%,#0b192a80); box-shadow: inset 0 0 60px #0a162c; mix-blend-mode: screen; }
-.room-escaping-light { position: absolute; inset: 0; background: radial-gradient(ellipse 38% 38% at var(--impact-x) var(--impact-y), #ead3aa8c, #d7bb8340 20%, transparent 68%); opacity: calc(var(--room-crack) * (1 - var(--room-peel))); }
+.room-fragment-sheen { opacity: 0; background: linear-gradient(110deg,#091a2d75,transparent 35%,#b7ad8d49 68%,#0b192a80); mix-blend-mode: screen; }
+.room-arrival-shade { position: absolute; inset: 0; background: #101b27; opacity: .35; }
+.room-escaping-light { position: absolute; inset: 0; background: radial-gradient(ellipse 38% 38% at var(--impact-x) var(--impact-y), #ead3aa8c, #d7bb8340 20%, transparent 68%); opacity: 0; }
 .room-fracture-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.room-cracks-soft, .room-cracks-fine { opacity: calc(1 - var(--room-peel) * 4.2); }
-.room-cracks-soft polyline, .room-cracks-fine polyline { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--room-crack)); }
+.room-cracks-soft polyline, .room-cracks-fine polyline { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.room-entry-meteor { position: absolute; top: 0; left: 0; width: 0; height: 0; will-change: transform,opacity; opacity: 0; }
+.room-entry-meteor > span { position: absolute; right: 0; top: -1px; width: clamp(65px,10vw,145px); height: 2px; transform-origin: right center; background: linear-gradient(90deg,transparent,#e5e7e060 68%,#fff0d5); box-shadow: 0 0 8px #e5d7b42b; }
+.room-entry-meteor > span::after { content: ""; position: absolute; right: -2px; top: -1px; width: 4px; height: 4px; background: #f5e5cc; border-radius: 50%; box-shadow: 0 0 7px #f5dfb2a0; }
 .room-entry:not([data-stage="meteor"]) .room-entry-meteor { opacity: 0; }
 .room-entry[data-stage="direct"] { background: #253339; }
 .impossible-room[data-phase="entering"] .room-controls { z-index: 14; }
 .impossible-room[data-phase="entering"] .room-controls .room-motion { visibility: hidden; }
-.impossible-room[data-phase="entering"]:not([data-reduced="true"]) .room-artwork { transform: scale(calc(.86 + var(--room-arrival, 0) * .14)); filter: brightness(calc(.75 + var(--room-arrival, 0) * .25)); }
+.impossible-room[data-phase="entering"]:not([data-reduced="true"]) .room-artwork { will-change: transform; }
 .room-frosted-invitation { position: absolute; inset: 0; z-index: 15; --frost-blur: 26px; }
-.room-frost-pane { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 45% 38%,#a8b9ca24,transparent 75%),linear-gradient(125deg,#1c2a51b8,#16213bb0); -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(.55); backdrop-filter: blur(var(--frost-blur)) saturate(.55); opacity: 1; transition: opacity var(--frost-duration) ease, backdrop-filter var(--frost-duration) ease, -webkit-backdrop-filter var(--frost-duration) ease; animation: room-frost-in .4s ease both; }
+.room-frost-pane { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 45% 38%,#a8b9ca24,transparent 75%),linear-gradient(125deg,#1c2a51b8,#16213bb0); -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(.55); backdrop-filter: blur(var(--frost-blur)) saturate(.55); opacity: 1; transition: opacity var(--frost-duration) ease; animation: room-frost-in .4s ease both; }
 .room-frost-pane::after { content: ""; position: absolute; inset: 0; opacity: .035; mix-blend-mode: soft-light; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
 .room-frost-dismiss { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
 .room-frost-copy { display: block; max-width: min(880px,calc(100% - 48px)); color: #f3dfb1; font-family: "Room Storybook", Georgia, serif; font-size: clamp(32px,3.5vw,56px); font-weight: 400; line-height: 1.35; letter-spacing: 0; text-wrap: balance; text-align: center; text-shadow: 0 2px 20px #0b1538,0 0 35px #e7ce8a33; opacity: 1; transition: opacity .18s ease; animation: room-frost-copy-in .45s ease both; }
 .room-frost-dismiss:focus-visible { outline: none; border-radius: 0; }
 .room-frost-dismiss:focus-visible .room-frost-copy { text-shadow: 0 2px 20px #0b1538,0 0 35px #e7ce8a55; }
-.room-frosted-invitation[data-state="revealing"] .room-frost-pane { animation: none; opacity: 0; -webkit-backdrop-filter: blur(0px) saturate(1); backdrop-filter: blur(0px) saturate(1); }
+.room-frosted-invitation[data-state="revealing"] .room-frost-pane { animation: none; opacity: 0; }
 .room-frosted-invitation[data-state="revealing"] .room-frost-copy { animation: none; opacity: 0; }
 .impossible-room:is([data-invitation="visible"],[data-invitation="revealing"]) .room-projection { transition-duration: 0ms !important; }
 .impossible-room:is([data-invitation="visible"],[data-invitation="revealing"]) :is(.room-controls,.room-navigation) { visibility: hidden; }

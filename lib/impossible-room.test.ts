@@ -4,6 +4,15 @@ import { ROOM, ROOM_OBJECTS } from "./impossible-room/config.ts";
 import { CHAPTERS } from "./impossible-room/content.ts";
 import { fracturePolygons, hotspotBounds, projectPoint, roomCamera, ScrollIntent } from "./impossible-room/math.ts";
 
+test("the shortened entry finishes with the last peel, with overlapping strike and reveal",()=>{
+  const pieces=fracturePolygons({x:.185,y:.78});
+  const lastPeelEnd=ROOM.peelStartMs+(pieces.length-1)*ROOM.peelStaggerMs+ROOM.peelMs;
+  assert.equal(lastPeelEnd,ROOM.entryMs,"completion must neither cut a fragment off nor leave a dead wait");
+  assert.ok(ROOM.meteorMs<ROOM.peelStartMs);
+  assert.ok(ROOM.peelStartMs<ROOM.meteorMs+ROOM.crackMs,"cracking flows straight into the peel");
+  assert.ok(ROOM.entryMs<=1600,"keep the opening responsive");
+});
+
 test("scroll progression needs the end of reading, a fresh gesture and a settled chapter", () => {
   const gate = new ScrollIntent(); gate.reset(0, false);
   assert.equal(gate.wheel(800, 1000, false), false, "never advance mid paragraph");

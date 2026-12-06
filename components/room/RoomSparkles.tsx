@@ -10,6 +10,9 @@ export function RoomSparkles({ objects, paused }: { objects: readonly RoomObject
   const key=objects.join(",");
   useEffect(()=>{
     const canvas=ref.current!,ctx=canvas.getContext("2d"); if(!ctx)return;
+    // Nothing is illuminated during the entrance/fog. Avoid allocating a full
+    // drawing surface and sprite until the first real sparkle is visible.
+    if(!key){canvas.width=1;canvas.height=1;canvas.dataset.particles="0";return;}
     const dpr=Math.min(devicePixelRatio,1.25);
     canvas.width=ROOM.width*dpr; canvas.height=ROOM.height*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
     const particles=key ? key.split(",").flatMap(id=>objectSparkles(id as RoomObjectId)) : [];

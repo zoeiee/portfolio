@@ -8,9 +8,14 @@ import { StarfieldCanvas } from "./StarfieldCanvas";
 import { GalaxyTransition } from "./GalaxyTransition";
 import { NameLettering } from "./NameLettering";
 import dynamic from "next/dynamic";
+import { warmRoomAssets } from "@/lib/impossible-room/preload";
 import "../room/impossible-room.css";
 
 const ImpossibleRoom = dynamic(() => import("../room/ImpossibleRoom"), { ssr: false });
+const warmRoom = (urgent = false) => {
+  void import("../room/ImpossibleRoom").catch(()=>{});
+  void warmRoomAssets(urgent);
+};
 
 const subscribeMotion = (callback: () => void) => {
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -41,10 +46,25 @@ export function LandingScene() {
   const [journey, setJourney] = useState<{ id: CategoryId; origin: Point; arrived: boolean; direct?: boolean } | null>(null);
   const paused = manualPause || reduceMotion;
 
+  useEffect(()=>{
+    const about=navRef.current?.querySelector<HTMLButtonElement>('[data-category="about"]');
+    const intent=()=>warmRoom(true);
+    about?.addEventListener("pointerenter",intent); about?.addEventListener("focus",intent); about?.addEventListener("touchstart",intent,{passive:true});
+    // Start only once the homepage has had time to paint; input intent can
+    // promote the same cached requests immediately without delaying the click.
+    const idle=window.requestIdleCallback?.(()=>warmRoom(),{timeout:1400});
+    const fallback=idle===undefined?setTimeout(()=>warmRoom(),500):undefined;
+    return()=>{if(idle!==undefined)window.cancelIdleCallback(idle);clearTimeout(fallback);about?.removeEventListener("pointerenter",intent);about?.removeEventListener("focus",intent);about?.removeEventListener("touchstart",intent);};
+  },[]);
+
   const select = useCallback((id: CategoryId, origin: Point) => {
     if (selectedRef.current) return;
     selectedRef.current = id;
-    if (id === "about") history.pushState({ ...history.state, impossibleRoom: true }, "", "#about");
+    if (id === "about") {
+      warmRoom(true);
+      if(rootRef.current)rootRef.current.dataset.entryClickAt=String(performance.now());
+      history.pushState({ ...history.state, impossibleRoom: true }, "", "#about");
+    }
     setJourney({ id, origin, arrived: false });
   }, []);
   const arrive = useCallback(() => setJourney(current => current ? { ...current, arrived: true } : null), []);
