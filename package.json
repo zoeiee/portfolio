@@ -9,7 +9,17 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test lib/*.test.ts"
+    "test": "node --experimental-strip-types --test lib/*.test.ts scripts/*.test.mjs",
+    "sync:begin": "node scripts/git-sync.mjs --begin",
+    "sync:review": "node scripts/git-sync.mjs --review",
+    "sync:session": "node scripts/git-sync.mjs --session",
+    "sync:daily": "node scripts/git-sync.mjs --daily",
+    "sync:status": "node scripts/git-sync.mjs --status",
+    "sync:pause": "node scripts/git-sync.mjs --pause",
+    "sync:resume": "node scripts/git-sync.mjs --resume",
+    "sync:install": "node scripts/install-sync-launchd.mjs --install",
+    "sync:unload": "node scripts/install-sync-launchd.mjs --unload",
+    "git:setup": "node scripts/setup-github.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

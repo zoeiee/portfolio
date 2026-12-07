@@ -12,6 +12,8 @@ import { warmRoomAssets } from "@/lib/impossible-room/preload";
 import "../room/impossible-room.css";
 
 const ImpossibleRoom = dynamic(() => import("../room/ImpossibleRoom"), { ssr: false });
+const MyWorks = dynamic(() => import("../notebook/MyWorks"), { ssr: false });
+const warmWorks = () => { void import("../notebook/MyWorks").then(()=>document.fonts.load('500 70px "Notebook Hand"')).catch(()=>{}); };
 const warmRoom = (urgent = false) => {
   void import("../room/ImpossibleRoom").catch(()=>{});
   void warmRoomAssets(urgent);
@@ -43,6 +45,7 @@ export function LandingScene() {
   const reduceMotion = useSyncExternalStore(subscribeMotion, getMotion, getServerMotion);
   const [manualPause, setManualPause] = useState(false);
   const [aboutReturning, setAboutReturning] = useState(false);
+  const [worksReturning, setWorksReturning] = useState(false);
   const [journey, setJourney] = useState<{ id: CategoryId; origin: Point; arrived: boolean; direct?: boolean } | null>(null);
   const paused = manualPause || reduceMotion;
 
@@ -57,6 +60,14 @@ export function LandingScene() {
     return()=>{if(idle!==undefined)window.cancelIdleCallback(idle);clearTimeout(fallback);about?.removeEventListener("pointerenter",intent);about?.removeEventListener("focus",intent);about?.removeEventListener("touchstart",intent);};
   },[]);
 
+  useEffect(()=>{
+    const works=navRef.current?.querySelector<HTMLButtonElement>('[data-category="works"]');
+    works?.addEventListener("pointerenter",warmWorks);works?.addEventListener("focus",warmWorks);works?.addEventListener("touchstart",warmWorks,{passive:true});
+    const idleWarm=()=>{if(!selectedRef.current)warmWorks();};
+    const idle=window.requestIdleCallback?.(idleWarm,{timeout:1700});const fallback=idle===undefined?setTimeout(idleWarm,750):undefined;
+    return()=>{if(idle!==undefined)window.cancelIdleCallback(idle);clearTimeout(fallback);works?.removeEventListener("pointerenter",warmWorks);works?.removeEventListener("focus",warmWorks);works?.removeEventListener("touchstart",warmWorks);};
+  },[]);
+
   const select = useCallback((id: CategoryId, origin: Point) => {
     if (selectedRef.current) return;
     selectedRef.current = id;
@@ -65,23 +76,33 @@ export function LandingScene() {
       if(rootRef.current)rootRef.current.dataset.entryClickAt=String(performance.now());
       history.pushState({ ...history.state, impossibleRoom: true }, "", "#about");
     }
+    if(id==="works"){warmWorks();history.pushState({...history.state,worksNotebook:true},"","#works");}
     setJourney({ id, origin, arrived: false });
   }, []);
   const arrive = useCallback(() => setJourney(current => current ? { ...current, arrived: true } : null), []);
   const departAbout = useCallback(() => setAboutReturning(true), []);
+  const departWorks = useCallback(() => setWorksReturning(true), []);
   const returnHome = useCallback(() => {
     const previous = selectedRef.current;
     if (previous === "about" && location.hash === "#about") {
       if (history.state?.impossibleRoom) history.back();
       else history.replaceState(history.state, "", location.pathname + location.search);
     }
+    if(previous==="works"&&location.hash.startsWith("#works"))history.replaceState(history.state,"",location.pathname+location.search);
     aboutReturnFocusRef.current = previous === "about";
     navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.removeAttribute("data-selected");
     setJourney(null);
     setAboutReturning(false);
+    setWorksReturning(false);
     selectedRef.current = null;
     requestAnimationFrame(() => navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.focus({ preventScroll: true }));
   }, []);
+
+  useEffect(()=>{
+    let frame=0;
+    const directWorks=()=>{if(!/^#works(?:\/|$)/.test(location.hash)||selectedRef.current)return;frame=requestAnimationFrame(()=>{if(selectedRef.current)return;selectedRef.current="works";warmWorks();setJourney({id:"works",origin:{x:innerWidth*.46,y:innerHeight*.72},arrived:false,direct:true});});};
+    directWorks();window.addEventListener("popstate",directWorks);window.addEventListener("hashchange",directWorks);return()=>{cancelAnimationFrame(frame);window.removeEventListener("popstate",directWorks);window.removeEventListener("hashchange",directWorks);};
+  },[]);
 
   useEffect(() => {
     let frame = 0;
@@ -109,6 +130,7 @@ export function LandingScene() {
     if (journey.arrived) titleRef.current?.focus({ preventScroll: true });
     function keydown(event: KeyboardEvent) {
       if (journey?.id === "about" && rootRef.current?.querySelector(".impossible-room")) return;
+      if (journey?.id === "works" && rootRef.current?.querySelector(".works-world")) return;
       if (event.key === "Escape") { event.preventDefault(); returnHome(); }
       if (event.key === "Tab" && journey?.arrived) {
         event.preventDefault(); returnRef.current?.focus();
@@ -120,7 +142,7 @@ export function LandingScene() {
 
   const selected = CATEGORIES.find(category => category.id === journey?.id);
   return (
-    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} data-room-open={journey?.id === "about" || undefined} data-room-entering={journey?.id === "about" && !journey.arrived && !aboutReturning || undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
+    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} data-room-open={journey?.id === "about" || undefined} data-room-entering={journey?.id === "about" && !journey.arrived && !aboutReturning || undefined} data-works-open={journey?.id==="works"||undefined} data-works-entering={journey?.id==="works"&&!journey.arrived||undefined} data-works-returning={worksReturning||undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
       <div className="scene-content" aria-hidden={journey ? true : undefined} inert={journey ? true : undefined}>
         <LandscapeBackground />
         <div className="scene-introduction">
@@ -140,8 +162,9 @@ export function LandingScene() {
       </div>
       <StarfieldCanvas rootRef={rootRef} navRef={navRef} paused={paused || Boolean(journey)} />
       {journey?.id === "about" && <ImpossibleRoom origin={journey.origin} reduced={reduceMotion || manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome} onExitStart={departAbout} />}
-      {journey && journey.id !== "about" && !journey.arrived && <GalaxyTransition origin={journey.origin} reduced={reduceMotion || manualPause} onComplete={arrive} />}
-      {journey?.arrived && journey.id !== "about" && <section className="destination" role="dialog" aria-modal="true" aria-labelledby="destination-title">
+      {journey?.id==="works"&&<MyWorks origin={journey.origin} reduced={reduceMotion||manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome} onExitStart={departWorks}/>}
+      {journey && journey.id !== "about" && journey.id!=="works" && !journey.arrived && <GalaxyTransition origin={journey.origin} reduced={reduceMotion || manualPause} onComplete={arrive} />}
+      {journey?.arrived && journey.id !== "about" && journey.id!=="works" && <section className="destination" role="dialog" aria-modal="true" aria-labelledby="destination-title">
         <div className="destination-stars" aria-hidden="true" />
         <div className="destination-content">
           <OrbitMark />
@@ -153,7 +176,7 @@ export function LandingScene() {
         </div>
         <span className="destination-signature">ADITI JHA · A PERSONAL UNIVERSE</span>
       </section>}
-      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. The Impossible Room. Escape returns to the mountains." : `${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
+      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. The Impossible Room. Escape returns to the mountains." : journey.id==="works"?"My Works. The graph-paper notebook. Escape returns to the mountains.":`${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
     </main>
   );
 }

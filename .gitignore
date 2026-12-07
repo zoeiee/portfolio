@@ -5,3 +5,10 @@ out/
 .DS_Store
 qa/
 .env*
+backups/
+*.log
+*.pem
+*.key
+.credentials/
+.portfolio-sync.local.json
+.sync-logs/

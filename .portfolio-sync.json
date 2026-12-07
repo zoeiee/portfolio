@@ -1,0 +1,12 @@
+{
+  "repository": "zoeiee/portfolio",
+  "remote": "origin",
+  "branch": "main",
+  "authorName": "Aditi Jha",
+  "authorEmail": "aditijha934@gmail.com",
+  "identitySource": "Connected GitHub profile zoeiee",
+  "configured": false,
+  "dailyTimeZone": "Asia/Kolkata",
+  "dailyHour": 21,
+  "requireReviewedChanges": true
+}
