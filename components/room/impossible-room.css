@@ -124,23 +124,15 @@
 .room-error { position: absolute; z-index: 40; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 25px; background: #1c2c31; border: 1px solid #c8bd9a55; }
 .room-entry { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .room-entry[data-stage="waiting"] { background: transparent; }
-.room-fragments { position: absolute; inset: 0; perspective: 1100px; }
-.room-fragment { position: absolute; inset: 0; will-change: transform,opacity; backface-visibility: hidden; transform-style: preserve-3d; contain: layout paint style; }
-.room-fragment-snapshot, .room-fragment-snapshot > .scene-content, .room-fragment-sheen { position: absolute; inset: 0; }
-.room-fragment-snapshot > .scene-content { opacity: 1 !important; transition: none !important; }
-.room-fragment-snapshot { contain: strict; }
-.room-fragment-snapshot * { animation: none !important; transition: none !important; }
-.room-fragment-snapshot .scene-introduction { will-change: auto; }
-.room-fragment-sheen { opacity: 0; background: linear-gradient(110deg,#091a2d75,transparent 35%,#b7ad8d49 68%,#0b192a80); mix-blend-mode: screen; }
-.room-arrival-shade { position: absolute; inset: 0; background: #101b27; opacity: .35; }
-.room-escaping-light { position: absolute; inset: 0; background: radial-gradient(ellipse 38% 38% at var(--impact-x) var(--impact-y), #ead3aa8c, #d7bb8340 20%, transparent 68%); opacity: 0; }
-.room-fracture-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.room-cracks-soft polyline, .room-cracks-fine polyline { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.room-entry-meteor { position: absolute; top: 0; left: 0; width: 0; height: 0; will-change: transform,opacity; opacity: 0; }
-.room-entry-meteor > span { position: absolute; right: 0; top: -1px; width: clamp(65px,10vw,145px); height: 2px; transform-origin: right center; background: linear-gradient(90deg,transparent,#e5e7e060 68%,#fff0d5); box-shadow: 0 0 8px #e5d7b42b; }
-.room-entry-meteor > span::after { content: ""; position: absolute; right: -2px; top: -1px; width: 4px; height: 4px; background: #f5e5cc; border-radius: 50%; box-shadow: 0 0 7px #f5dfb2a0; }
-.room-entry:not([data-stage="meteor"]) .room-entry-meteor { opacity: 0; }
-.room-entry[data-stage="direct"] { background: #253339; }
+.room-entry-cinematic { overflow: clip; }
+.room-entry-source, .room-peel-surface, .room-entry-energy, .room-peel-fallback, .room-aperture-light { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.room-entry-source { z-index: 2; contain: layout paint style; }
+.room-entry-source > .scene-content { opacity: 1 !important; transition: none !important; }
+.room-entry-source * { transition: none !important; animation: none !important; }
+.room-peel-surface, .room-peel-fallback { z-index: 3; display: block; }
+.room-entry-energy { z-index: 4; display: block; }
+.room-aperture-light { z-index: 1; opacity: 0; background: radial-gradient(ellipse 42% 40% at 50% 50%,#f1d4a4a8,#d8ae6a4d 35%,transparent 78%); will-change: transform,opacity; }
+.room-entry-cinematic[data-reduced="true"] { background: #253339; }
 .impossible-room[data-phase="entering"] .room-controls { z-index: 14; }
 .impossible-room[data-phase="entering"] .room-controls .room-motion { visibility: hidden; }
 .impossible-room[data-phase="entering"]:not([data-reduced="true"]) .room-artwork { will-change: transform; }

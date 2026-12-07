@@ -1,131 +1,102 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { ROOM } from "@/lib/impossible-room/config";
-import { fracturePolygons } from "@/lib/impossible-room/math";
+import { ENTRY, createFractures, entryFrame, interval, smooth, type EntryFrame } from "@/lib/impossible-room/entry/motion";
+import { preparePaintedSurface, prepareRoomSurface } from "@/lib/impossible-room/entry/surface";
+import { activeEntryRenderers, createPeelRenderer, type PeelRenderer } from "@/lib/impossible-room/entry/renderer";
 import type { Point } from "@/lib/scene-config";
+import { EntryInspector, type EntryInspection } from "./EntryInspector";
 
-const still = "translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
+export function AboutRoomEntry({ origin, reduced, ready, onComplete, onError }: { origin:Point; reduced:boolean; ready:boolean; onComplete:()=>void; onError:()=>void }) {
+  const root=useRef<HTMLDivElement>(null),source=useRef<HTMLDivElement>(null),surface=useRef<HTMLCanvasElement>(null),energy=useRef<HTMLCanvasElement>(null),fallback=useRef<HTMLDivElement>(null),light=useRef<HTMLDivElement>(null);
+  const stars=useRef<HTMLCanvasElement|null>(null),inspection=useRef<EntryInspection|null>(null);
+  const viewport=useMemo(()=>({width:innerWidth,height:innerHeight}),[]);
+  const pieces=useMemo(()=>createFractures(viewport.width,viewport.height,origin),[viewport,origin]);
+  const inspect=process.env.NODE_ENV==="development"&&new URLSearchParams(location.search).has("inspectEntry");
 
-export function AboutRoomEntry({ origin, reduced, ready, onComplete }: { origin: Point; reduced: boolean; ready: boolean; onComplete: () => void }) {
-  const root = useRef<HTMLDivElement>(null);
-  const viewport = useMemo(() => ({ width: window.innerWidth, height: window.innerHeight }), []);
-  const normalized = useMemo(() => ({ x: origin.x / viewport.width, y: origin.y / viewport.height }), [origin, viewport]);
-  const pieces = useMemo(() => fracturePolygons(normalized), [normalized]);
-
-  useLayoutEffect(() => {
-    const preparedAt=performance.now(),element=root.current!;
-    const scene=element.closest<HTMLElement>(".landing-scene")!;
-    const source=scene.querySelector<HTMLElement>(":scope > .scene-content");
-    const stars=scene.querySelector<HTMLCanvasElement>(":scope > .starfield-canvas");
-    const slots=[...element.querySelectorAll<HTMLElement>(".room-fragment-snapshot")];
-    const width=source?.clientWidth||viewport.width,height=source?.clientHeight||viewport.height;
-    let snapshotPixels=0;
-    if(!reduced&&source)for(const slot of slots){
-      const clone=source.cloneNode(true) as HTMLElement;
-      clone.style.width=`${width}px`;clone.style.height=`${height}px`;
-      clone.removeAttribute("inert");clone.setAttribute("aria-hidden","true");
-      clone.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
-      clone.querySelectorAll<HTMLElement>("button").forEach(node=>{node.tabIndex=-1;});
-      slot.appendChild(clone);
-      if(stars&&stars.width&&stars.height){
-        // The frozen star layer only needs one device-independent pixel per
-        // screen pixel. Copying the full high-DPI surface six times wasted VRAM.
-        const snapshot=document.createElement("canvas");
-        snapshot.width=width;snapshot.height=height;snapshot.className="starfield-canvas";
-        snapshot.style.width=`${width}px`;snapshot.style.height=`${height}px`;
-        snapshot.getContext("2d")?.drawImage(stars,0,0,width,height);slot.appendChild(snapshot);
-        snapshotPixels+=snapshot.width*snapshot.height;
-      }
-    }
-    scene.dataset.entryPreparationMs=String(Math.round(performance.now()-preparedAt));
-    scene.dataset.entryClonedNodes=String(slots.reduce((sum,slot)=>sum+slot.querySelectorAll("*").length,0));
-    scene.dataset.entrySnapshotPixels=String(snapshotPixels);
-    return()=>slots.forEach(slot=>slot.replaceChildren());
+  useLayoutEffect(()=>{
+    const scene=root.current!.closest<HTMLElement>(".landing-scene")!,original=scene.querySelector<HTMLElement>(":scope > .scene-content"),sky=scene.querySelector<HTMLCanvasElement>(":scope > .starfield-canvas");
+    if(!original||reduced)return;
+    // One temporary source copy maintains pixel continuity during approach.
+    // It is hidden as soon as the single textured surface takes over.
+    const clone=original.cloneNode(true) as HTMLElement;clone.inert=true;clone.setAttribute("aria-hidden","true");clone.style.width=`${viewport.width}px`;clone.style.height=`${viewport.height}px`;
+    const sourceElement=source.current!;
+    clone.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));sourceElement.appendChild(clone);
+    if(sky){const frozen=document.createElement("canvas");frozen.width=viewport.width;frozen.height=viewport.height;frozen.className="starfield-canvas";frozen.getContext("2d")?.drawImage(sky,0,0,viewport.width,viewport.height);sourceElement.appendChild(frozen);stars.current=frozen;}
+    return()=>{sourceElement.replaceChildren();if(stars.current){stars.current.width=1;stars.current.height=1;stars.current=null;}};
   },[reduced,viewport]);
 
   useEffect(()=>{
     if(!ready)return;
-    const element=root.current!,scene=element.closest<HTMLElement>(".landing-scene")!;
-    const artwork=element.closest<HTMLElement>(".impossible-room")?.querySelector<HTMLElement>(".room-artwork");
-    const gateway=scene.querySelector<HTMLElement>('[data-category="about"]');
-    const previousGlow=gateway?.getAttribute("data-glowing");
-    const animations:Animation[]=[];
-    const timeline=document.timeline.currentTime;
-    const duration=reduced?ROOM.reducedMs:ROOM.entryMs;
-    const measuredAt=performance.now();
-    let cancelled=false,completed=false,frame=0,previous=0,frames=0,maxGap=0,slowFrames=0,hiddenAt=0,hiddenTime=0;
-    function animate(target:Element|null|undefined,keyframes:Keyframe[],length:number,delay=0,easing:string=ROOM.easing){
-      if(!target)return;
-      const animation=target.animate(keyframes,{duration:length,delay,easing,fill:"both"});
-      if(typeof timeline==="number")animation.startTime=timeline;
-      animations.push(animation);return animation;
+    const element=root.current!,scene=element.closest<HTMLElement>(".landing-scene")!,artwork=element.closest<HTMLElement>(".impossible-room")!.querySelector<HTMLElement>(".room-artwork")!;
+    const oldVisibility=artwork.style.visibility;
+    const abort=new AbortController(),duration=reduced?ROOM.reducedMs:ENTRY.duration;
+    const sourceTitles=[...source.current!.querySelectorAll<HTMLElement>(".scene-introduction,.mountain-navigation,.scene-footer")];
+    const startedPreparation=performance.now(),gaps:number[]=[],renderCosts:number[]=[],longFrames:{type:string;duration:number}[]=[];
+    let renderer:PeelRenderer|undefined,bitmap:HTMLCanvasElement|undefined,roomBitmap:HTMLCanvasElement|undefined,frame=0,previous=0,elapsed=0,running=!inspect,complete=false,prepared=false,stage="",visibleDuration=0;
+    let measuredAt=0,observer:PerformanceObserver|undefined;
+    const supported=typeof PerformanceObserver!=="undefined"?PerformanceObserver.supportedEntryTypes.filter(type=>type==="longtask"||type==="long-animation-frame"):[];
+    if(supported.length){observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())if(entry.startTime>=measuredAt&&measuredAt)longFrames.push({type:entry.entryType,duration:Math.round(entry.duration)});});for(const type of supported)observer.observe({type});}
+    const ctx=energy.current!.getContext("2d")!;
+    const dpr=Math.min(devicePixelRatio,1.5,2304/viewport.width,1600/viewport.height);energy.current!.width=viewport.width*dpr;energy.current!.height=viewport.height*dpr;ctx.scale(dpr,dpr);
+    const titles=(value:number)=>sourceTitles.forEach(title=>{title.style.opacity=String(value);});
+    function drawEnergy(state:EntryFrame){
+      const {width,height}=viewport;ctx.clearRect(0,0,width,height);
+      if(state.time<=ENTRY.impact+90){
+        const fade=1-smooth(interval(state.time,ENTRY.impact,90));
+        for(let i=16;i>0;i--){const a=entryFrame(Math.max(0,Math.min(ENTRY.impact,state.time)-i*7),width,height,origin).meteor,b=entryFrame(Math.max(0,Math.min(ENTRY.impact,state.time)-(i-1)*7),width,height,origin).meteor;
+          ctx.strokeStyle=`rgba(233,222,199,${(1-i/17)*.72*fade})`;ctx.lineWidth=.4+(1-i/17)*1.1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+        ctx.fillStyle=`rgba(255,241,214,${fade})`;ctx.beginPath();ctx.arc(state.meteor.x,state.meteor.y,1.8,0,Math.PI*2);ctx.fill();
+      }
+      if(state.time>=ENTRY.impact&&state.impact>0){const r=12+smooth(interval(state.time,ENTRY.impact,230))*43;const glow=ctx.createRadialGradient(origin.x,origin.y,0,origin.x,origin.y,r);glow.addColorStop(0,`rgba(239,206,153,${state.impact*.48})`);glow.addColorStop(.18,`rgba(215,171,106,${state.impact*.18})`);glow.addColorStop(1,"rgba(215,171,106,0)");ctx.fillStyle=glow;ctx.fillRect(origin.x-r,origin.y-r,r*2,r*2);}
+      if(renderer?.backend==="css-3d"&&state.time>=ENTRY.impact){ctx.lineWidth=.8;ctx.strokeStyle=`rgba(203,171,120,${state.crackFade*.8})`;pieces.forEach((piece,i)=>{const count=interval(state.time,ENTRY.impact+i*24,ENTRY.cracks)*(piece.ray.length-1);ctx.beginPath();ctx.moveTo(origin.x,origin.y);for(let j=1;j<=Math.floor(count);j++)ctx.lineTo(piece.ray[j].x,piece.ray[j].y);ctx.stroke();});}
     }
-    element.dataset.stage=reduced?"direct":"meteor";
-    if(!reduced){
-      const start={x:Math.min(viewport.width*.92,origin.x+viewport.width*.28),y:Math.max(viewport.height*.06,origin.y-viewport.height*.47)};
-      const meteor=animate(element.querySelector(".room-entry-meteor"),[
-        {transform:`translate3d(${start.x}px,${start.y}px,0)`,opacity:0,offset:0},
-        {transform:`translate3d(${start.x+(origin.x-start.x)*.15}px,${start.y+(origin.y-start.y)*.15}px,0)`,opacity:1,offset:.15},
-        {transform:`translate3d(${origin.x}px,${origin.y}px,0)`,opacity:1,offset:1},
-      ],ROOM.meteorMs,0,"linear");
-      void meteor?.finished.then(()=>{
-        if(cancelled)return;gateway?.setAttribute("data-glowing","true");scene.dataset.roomImpact=JSON.stringify(origin);element.dataset.stage="fracture";
-      }).catch(()=>{});
-      animate(element.querySelector(".room-escaping-light"),[{opacity:0},{opacity:.65,offset:.28},{opacity:0}],500,ROOM.meteorMs-70,"ease-out");
-      const lines=element.querySelector(".room-fracture-lines");
-      lines?.querySelectorAll("polyline").forEach(line=>animate(line,[{strokeDashoffset:1},{strokeDashoffset:0}],ROOM.crackMs,ROOM.meteorMs-15,"ease-out"));
-      const cracks=animate(lines,[{opacity:1},{opacity:0}],260,ROOM.peelStartMs+10,"ease-out");
-      void cracks?.finished.then(()=>{if(!cancelled)element.dataset.stage="peeling";}).catch(()=>{});
-      element.querySelectorAll<HTMLElement>(".room-fragment").forEach((fragment,i)=>{
-        const angle=pieces[i].angle,delay=ROOM.peelStartMs+i*ROOM.peelStaggerMs;
-        const destination=`translate3d(${Math.cos(angle)*viewport.width*1.25}px,${Math.sin(angle)*viewport.height*1.22}px,270px) rotateX(${Math.sin(angle)*44}deg) rotateY(${-Math.cos(angle)*48}deg) rotateZ(${i%2?9:-9}deg)`;
-        animate(fragment,[{transform:still,opacity:1},{transform:destination,opacity:0}],ROOM.peelMs,delay,"cubic-bezier(.2,.72,.25,1)");
-        animate(fragment.querySelector(".room-fragment-sheen"),[{opacity:0},{opacity:.28,offset:.35},{opacity:0}],ROOM.peelMs,delay);
-      });
-      animate(artwork,[{transform:"translate3d(0,8px,0) scale(.985)"},{transform:"translate3d(0,0,0) scale(1)"}],1000,ROOM.meteorMs,"cubic-bezier(.18,.68,.24,1)");
-      animate(element.querySelector(".room-arrival-shade"),[{opacity:.35},{opacity:0}],850,ROOM.meteorMs);
+    function render(time:number){
+      if(!prepared||abort.signal.aborted)return;
+      const began=performance.now(),state=entryFrame(time,viewport.width,viewport.height,origin);
+      if(reduced){element.style.opacity=String(1-smooth(time/duration));}
+      else{
+        renderer!.draw(state);source.current!.style.visibility=time<ENTRY.impact?"visible":"hidden";titles(state.titles);
+        const factor=state.distance/state.z,px=viewport.width/2+(origin.x-viewport.width/2)*(1-state.camera)*factor,py=viewport.height/2+(origin.y-viewport.height/2)*(1-state.camera)*factor;
+        light.current!.style.transform=`translate3d(${px-viewport.width/2}px,${py-viewport.height/2}px,0) scale(${.45+state.camera*.9})`;
+        light.current!.style.opacity=String(state.light*.42);drawEnergy(state);
+      }
+      if(stage!==state.stage){stage=state.stage;element.dataset.stage=stage;}
+      if(inspect){element.dataset.inspectedTime=String(Math.round(time));element.dataset.camera=JSON.stringify({progress:state.camera,scale:state.roomScale,x:state.roomX,y:state.roomY});}
+      if(!inspect)renderCosts.push(performance.now()-began);
     }
-    const master=animate(element,[{opacity:1},{opacity:reduced?0:1}],duration,0,"linear")!;
     function finish(){
-      if(cancelled||completed)return;completed=true;cancelAnimationFrame(frame);
-      const activeDuration=performance.now()-measuredAt-hiddenTime;
-      scene.dataset.entryTiming=JSON.stringify({durationMs:Math.round(activeDuration),frames,slowFrames,maxGapMs:Math.round(maxGap),fromClickMs:scene.dataset.entryClickAt?Math.round(performance.now()-Number(scene.dataset.entryClickAt)):null,compositorAnimations:animations.length});
+      if(complete||abort.signal.aborted)return;complete=true;cancelAnimationFrame(frame);observer?.disconnect();
+      const sorted=[...gaps].sort((a,b)=>a-b),costs=[...renderCosts].sort((a,b)=>a-b);
+      scene.dataset.entryTiming=JSON.stringify({durationMs:Math.round(elapsed),preparationMs:Math.round(measuredAt-startedPreparation),fromClickMs:scene.dataset.entryClickAt?Math.round(performance.now()-Number(scene.dataset.entryClickAt)):null,frames:gaps.length,averageFps:visibleDuration?Math.round(gaps.length*1000/visibleDuration):0,p95GapMs:Math.round(sorted[Math.floor(sorted.length*.95)]||0),maxGapMs:Math.round(sorted.at(-1)||0),over34ms:gaps.filter(n=>n>34).length,over50ms:gaps.filter(n=>n>50).length,cpuP95Ms:Number((costs[Math.floor(costs.length*.95)]||0).toFixed(2)),observerTypes:supported,longFrames,backend:renderer?.backend||"reduced-motion",vertices:renderer?.vertices||0,texturePixels:renderer?.texturePixels||0});
       onComplete();
     }
-    void master.finished.then(finish).catch(()=>{});
-    // Development-only timing probe. Production animation needs no per-frame
-    // JS writes, inherited custom properties or full-scene filter repainting.
-    function measure(now:number){
-      if(cancelled||completed||document.hidden){frame=0;previous=0;return;}
-      if(previous){const gap=now-previous;maxGap=Math.max(maxGap,gap);if(gap>34)slowFrames++;}
-      previous=now;frames++;frame=requestAnimationFrame(measure);
+    function tick(now:number){
+      if(abort.signal.aborted||complete||!running||document.hidden){frame=0;previous=0;return;}
+      if(previous){const delta=now-previous;elapsed+=delta;gaps.push(delta);visibleDuration+=delta;}previous=now;
+      render(Math.min(duration,elapsed));if(elapsed>=duration){finish();return;}frame=requestAnimationFrame(tick);
     }
-    function visibility(){
-      if(document.hidden){hiddenAt=performance.now();animations.forEach(animation=>animation.pause());cancelAnimationFrame(frame);frame=0;previous=0;}
-      else{if(hiddenAt)hiddenTime+=performance.now()-hiddenAt;hiddenAt=0;animations.forEach(animation=>animation.play());if(process.env.NODE_ENV==="development"&&!completed&&!frame)frame=requestAnimationFrame(measure);}
-    }
+    const seek=(time:number)=>{running=false;cancelAnimationFrame(frame);frame=0;previous=0;elapsed=Math.max(0,Math.min(duration-1,time));render(elapsed);};
+    inspection.current={seek,play:()=>{if(complete)return;running=true;previous=0;if(prepared&&!frame)frame=requestAnimationFrame(tick);}};
+    const visibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;previous=0;}else if(running&&prepared&&!complete&&!frame)frame=requestAnimationFrame(tick);};
     document.addEventListener("visibilitychange",visibility);
-    if(document.hidden)visibility();else if(process.env.NODE_ENV==="development")frame=requestAnimationFrame(measure);
-    return()=>{
-      cancelled=true;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",visibility);animations.forEach(animation=>animation.cancel());
-      if(previousGlow===null||previousGlow===undefined)gateway?.removeAttribute("data-glowing");else gateway?.setAttribute("data-glowing",previousGlow);
-      delete scene.dataset.roomImpact;
-    };
-  },[ready,reduced,onComplete,pieces,normalized,viewport,origin]);
+    void(async()=>{
+      try{
+        if(!reduced){bitmap=await preparePaintedSurface(scene,viewport.width,viewport.height,stars.current,abort.signal);if(abort.signal.aborted)return;roomBitmap=prepareRoomSurface(artwork,viewport.width,viewport.height);renderer=createPeelRenderer(surface.current!,fallback.current!,bitmap,roomBitmap,pieces,viewport.width,viewport.height,origin);artwork.style.visibility="hidden";}
+        if(abort.signal.aborted){renderer?.dispose();return;}prepared=true;measuredAt=performance.now();element.dataset.ready="true";element.dataset.backend=renderer?.backend||"reduced-motion";scene.dataset.entryClonedNodes=String(source.current!.querySelectorAll("*").length);scene.dataset.entryLiveRenderers=String(activeEntryRenderers());render(elapsed);if(running&&!document.hidden)frame=requestAnimationFrame(tick);
+      }catch(error){if(!abort.signal.aborted){scene.dataset.entryFailure=String(error);onError();}}
+    })();
+    return()=>{abort.abort();complete=true;cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener("visibilitychange",visibility);renderer?.dispose();if(bitmap){bitmap.width=1;bitmap.height=1;}if(roomBitmap){roomBitmap.width=1;roomBitmap.height=1;}scene.dataset.entryLiveRenderers=String(activeEntryRenderers());artwork.style.visibility=oldVisibility;inspection.current=null;};
+  },[ready,reduced,origin,viewport,pieces,onComplete,onError,inspect]);
 
-  const start={x:Math.min(viewport.width*.92,origin.x+viewport.width*.28),y:Math.max(viewport.height*.06,origin.y-viewport.height*.47)};
-  const angle=Math.atan2(origin.y-start.y,origin.x-start.x)*180/Math.PI;
-  return <div ref={root} className="room-entry" aria-hidden="true" data-stage="waiting" style={{"--impact-x":`${normalized.x*100}%`,"--impact-y":`${normalized.y*100}%`} as CSSProperties}>
-    {!reduced&&<>
-      <div className="room-arrival-shade"/><div className="room-escaping-light"/>
-      <div className="room-fragments">{pieces.map((piece,i)=><div className="room-fragment" key={i} style={{clipPath:`polygon(${piece.points.map(point=>`${point.x*100}% ${point.y*100}%`).join(",")})`,transformOrigin:`${normalized.x*100}% ${normalized.y*100}%`}}><div className="room-fragment-snapshot"/><div className="room-fragment-sheen"/></div>)}</div>
-      <svg className="room-fracture-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none">
-        <defs><filter id="room-crack-light"><feGaussianBlur stdDeviation="2"/></filter></defs>
-        <g className="room-cracks-soft" stroke="#e7bf8b" strokeWidth="3" fill="none" filter="url(#room-crack-light)">{pieces.map((piece,i)=><polyline key={i} pathLength="1" points={piece.ray.map(p=>`${p.x*1000},${p.y*1000}`).join(" ")}/>)}</g>
-        <g className="room-cracks-fine" stroke="#edcda3" strokeWidth=".7" fill="none">{pieces.map((piece,i)=><polyline key={i} pathLength="1" points={piece.ray.map(p=>`${p.x*1000},${p.y*1000}`).join(" ")}/>)}</g>
-      </svg>
-      <div className="room-entry-meteor"><span style={{transform:`rotate(${angle}deg)`}}/></div>
-    </>}
-  </div>;
+  return <>
+    {inspect&&<EntryInspector control={inspection} duration={reduced?ROOM.reducedMs:ENTRY.duration}/>}
+    <div className="room-entry room-entry-cinematic" ref={root} aria-hidden="true" data-stage="preparing" data-reduced={reduced||undefined}>
+      <div className="room-aperture-light" ref={light}/>
+      <div className="room-entry-source" ref={source}/>
+      <canvas className="room-peel-surface" ref={surface}/><div className="room-peel-fallback" ref={fallback}/>
+      <canvas className="room-entry-energy" ref={energy}/>
+    </div>
+  </>;
 }

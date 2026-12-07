@@ -12,8 +12,8 @@ export const ROOM = {
   // The native central painting remains the coordinate system. Only its outer
   // surroundings are extended; every original object is rendered unchanged.
   extension: "/images/room/room-landscape-extension-v2.webp", sceneWidth: 2400, sceneLeft: -450,
-  entryMs: 1450, meteorMs: 300, crackMs: 260, peelMs: 870,
-  peelStartMs: 500, peelStaggerMs: 16,
+  entryMs: 2800, meteorMs: 640, crackMs: 650, peelMs: 1480,
+  peelStartMs: 980, peelStaggerMs: 32,
   cameraMs: 1080, revealMs: 360, returnMs: 620, reducedMs: 180,
   invitationRevealMs: 580,
   easing: "cubic-bezier(.22,.65,.22,1)",

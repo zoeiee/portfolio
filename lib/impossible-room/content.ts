@@ -1,7 +1,7 @@
 /** User-supplied copy. Keep facts, numbers and the distinction between career
  * direction and independent academic interests here, rather than in the UI. */
 export type RoomObjectId = "mirror" | "desk" | "bookshelf" | "frame" | "window" | "door";
-export const ROOM_INVITATION = "Click on the most glowing object.";
+export const ROOM_INVITATION = "Click the glowing object.";
 export type StoryChapter = {
   id: RoomObjectId;
   object: string;

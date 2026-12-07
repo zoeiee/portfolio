@@ -11,7 +11,7 @@ export function RoomArtwork({ camera, active, overview, emphasis, illuminated, m
   onChoose: (id: RoomObjectId) => void; onLoad: () => void; onError: () => void;
 }) {
   const loaded = useRef(new Set<string>());
-  function imageLoaded(id: string) { loaded.current.add(id); if (loaded.current.size === 2) onLoad(); }
+  function imageLoaded(id: string,image:HTMLImageElement) { void image.decode().then(()=>{loaded.current.add(id);if(loaded.current.size===2)onLoad();}).catch(onError); }
   return <div className="room-artwork" data-active={active || undefined} data-emphasis={emphasis || undefined} data-paused={paused || undefined} data-mirror-first={mirrorFirst || undefined}>
     <div className="room-image-extension" style={{ backgroundImage: `url(${ROOM.extension})` }} aria-hidden="true" />
     <div className="room-projection" style={{ transform: `translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.scale})`, "--inverse-scale": 1 / camera.scale, transitionDuration: `${reduced ? ROOM.reducedMs : ROOM.cameraMs}ms`, transitionTimingFunction: ROOM.easing } as CSSProperties}>
@@ -19,9 +19,9 @@ export function RoomArtwork({ camera, active, overview, emphasis, illuminated, m
           centre, lighting masks and HTML targets share an unchanged coordinate
           system; every viewport maps them through this one camera transform. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="room-painted-extension" src={ROOM.extension} width={ROOM.sceneWidth} height={ROOM.height} style={{left:ROOM.sceneLeft,width:ROOM.sceneWidth,height:ROOM.height}} alt="" aria-hidden="true" onLoad={() => imageLoaded("extension")} onError={onError} draggable={false} />
+      <img className="room-painted-extension" src={ROOM.extension} width={ROOM.sceneWidth} height={ROOM.height} style={{left:ROOM.sceneLeft,width:ROOM.sceneWidth,height:ROOM.height}} alt="" aria-hidden="true" onLoad={event => imageLoaded("extension",event.currentTarget)} onError={onError} draggable={false} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="room-original" src={ROOM.image} width={ROOM.width} height={ROOM.height} alt="A painted room where a second interior hangs upside down from the ceiling: a desk, bed, books and cats above a sitting room, with blue windows and warm lamplight." fetchPriority="high" onLoad={() => imageLoaded("original")} onError={onError} draggable={false} />
+      <img className="room-original" src={ROOM.image} width={ROOM.width} height={ROOM.height} alt="A painted room where a second interior hangs upside down from the ceiling: a desk, bed, books and cats above a sitting room, with blue windows and warm lamplight." fetchPriority="high" onLoad={event => imageLoaded("original",event.currentTarget)} onError={onError} draggable={false} />
       <svg className="room-object-light" viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} aria-hidden="true">
         <defs>
           <filter id="room-edge-softness" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" /></filter>

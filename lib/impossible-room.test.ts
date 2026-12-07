@@ -4,13 +4,13 @@ import { ROOM, ROOM_OBJECTS } from "./impossible-room/config.ts";
 import { CHAPTERS } from "./impossible-room/content.ts";
 import { fracturePolygons, hotspotBounds, projectPoint, roomCamera, ScrollIntent } from "./impossible-room/math.ts";
 
-test("the shortened entry finishes with the last peel, with overlapping strike and reveal",()=>{
+test("the cinematic entry overlaps the peel and camera, then settles without cutting a sheet off",()=>{
   const pieces=fracturePolygons({x:.185,y:.78});
   const lastPeelEnd=ROOM.peelStartMs+(pieces.length-1)*ROOM.peelStaggerMs+ROOM.peelMs;
-  assert.equal(lastPeelEnd,ROOM.entryMs,"completion must neither cut a fragment off nor leave a dead wait");
+  assert.ok(lastPeelEnd<ROOM.entryMs,"the camera continues through the opening as the sheets clear");
   assert.ok(ROOM.meteorMs<ROOM.peelStartMs);
   assert.ok(ROOM.peelStartMs<ROOM.meteorMs+ROOM.crackMs,"cracking flows straight into the peel");
-  assert.ok(ROOM.entryMs<=1600,"keep the opening responsive");
+  assert.ok(ROOM.entryMs>=2000&&ROOM.entryMs<=3000,"retain deliberate cinematic staging");
 });
 
 test("scroll progression needs the end of reading, a fresh gesture and a settled chapter", () => {
