@@ -15,7 +15,7 @@ visibility remains the account owner's existing profile preference.
 
 The GitHub connector and the Mac's GitHub CLI have separate authentication.
 The CLI is necessary for a native job that runs without Codex. Authenticate it
-with the supported `gh auth login --hostname github.com --git-protocol https --web`
+with the supported `gh auth login --hostname github.com --git-protocol https --web --scopes user:email`
 flow; credentials stay in the CLI/macOS store, never in this repository.
 
 After authentication, `npm run git:setup` verifies the owner/email, audits history,
