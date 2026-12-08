@@ -14,7 +14,7 @@ export function MyWorksEntryTransition({reduced,onComplete}:{reduced:boolean;onC
     let raf=0,time=0,previous=0,disposed=false,prepared=false,stage="",frames=0,largestGap=0,running=!inspect;
     const gaps:{at:number;gap:number}[]=[],costs:number[]=[],longTasks:{duration:number;type:string}[]=[],types=typeof PerformanceObserver==="undefined"?[]:PerformanceObserver.supportedEntryTypes.filter(t=>t==="longtask"||t==="long-animation-frame");let startedAt=0;
     const observer=types.length?new PerformanceObserver(list=>{for(const entry of list.getEntries())if(entry.startTime>=startedAt&&startedAt)longTasks.push({duration:Math.round(entry.duration),type:entry.entryType});}):null;types.forEach(type=>observer?.observe({type}));
-    const width=innerWidth,height=innerHeight,mobile=width<NOTEBOOK.breakpoint,box=book.querySelector<HTMLElement>(".graph-notebook")!.getBoundingClientRect(),count=mobile?1:2,pw=box.width/count,ph=box.height;
+    const width=innerWidth,height=innerHeight,mobile=matchMedia("(max-width: 1024px) and (orientation: portrait)").matches,box=book.querySelector<HTMLElement>(mobile?".register-page":".graph-notebook")!.getBoundingClientRect(),count=mobile?1:2,pw=box.width/count,ph=box.height;
     const ctx=canvas.current!.getContext("2d")!,dpr=Math.min(devicePixelRatio,1.5);canvas.current!.width=width*dpr;canvas.current!.height=height*dpr;ctx.scale(dpr,dpr);
     const stars=notebookStars(width,height),sx=parseFloat(scene.style.getPropertyValue("--sky-drift-x"))||0,sy=parseFloat(scene.style.getPropertyValue("--sky-drift-y"))||0,grid=parseFloat(getComputedStyle(world).getPropertyValue("--grid"))||NOTEBOOK.grid;
     const mix=(a:number,b:number,p:number)=>a+(b-a)*p;
@@ -33,8 +33,8 @@ export function MyWorksEntryTransition({reduced,onComplete}:{reduced:boolean;onC
       ctx.globalAlpha=state.math;ctx.strokeStyle=`rgb(${ink},${inkG},${inkB})`;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(cx-unit*2.2,cy);ctx.lineTo(cx+unit*2.2,cy);ctx.moveTo(cx,cy+unit*.5);ctx.lineTo(cx,cy-unit*2);ctx.stroke();
       ctx.beginPath();for(let i=0;i<=90;i++){const x=-2+i*4/90,y=x*x*.4;const px=cx+x*unit,py=cy-y*unit;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.stroke();
-      ctx.font='italic 17px Georgia';ctx.fillText("y = x²",cx+unit*.7,cy-unit*1.6);ctx.fillText("x",cx+unit*2.25,cy+17);ctx.fillText("0",cx-15,cy+18);
-      const gx=width*.77,gy=height*.35,r=Math.min(width*.06,50);ctx.beginPath();ctx.arc(gx,gy,r,0,Math.PI*2);ctx.moveTo(gx-r,gy);ctx.lineTo(gx+r,gy);ctx.lineTo(gx,gy-r);ctx.closePath();ctx.stroke();ctx.font='italic 13px Georgia';ctx.fillText("a² + b² = c²",gx-r,gy+r+24);ctx.globalAlpha=1;
+      ctx.font='500 20px "Notebook Hand", cursive';ctx.fillText("y = x²",cx+unit*.7,cy-unit*1.6);ctx.fillText("x",cx+unit*2.25,cy+17);ctx.fillText("0",cx-15,cy+18);
+      const gx=width*.77,gy=height*.35,r=Math.min(width*.06,50);ctx.beginPath();ctx.arc(gx,gy,r,0,Math.PI*2);ctx.moveTo(gx-r,gy);ctx.lineTo(gx+r,gy);ctx.lineTo(gx,gy-r);ctx.closePath();ctx.stroke();ctx.font='500 17px "Notebook Hand", cursive';ctx.fillText("a² + b² = c²",gx-r,gy+r+24);ctx.globalAlpha=1;
       [left.current!,right.current!].forEach((panel,i)=>{panel.style.display=mobile&&i===1?"none":"block";const targetX=box.x+i*pw,targetY=box.y,currentCx=mix(width*(i+.5)/count,targetX+pw/2,state.fold),currentCy=mix(height/2,targetY+ph/2,state.fold),scaleX=mix(width/count/pw,1,state.fold),scaleY=mix(height/ph,1,state.fold),angle=Math.sin(state.fold*Math.PI)*(i===0?-.25:.25);
         panel.style.width=`${pw}px`;panel.style.height=`${ph}px`;panel.style.left=`${targetX}px`;panel.style.top=`${targetY}px`;panel.style.opacity=String(state.paper*state.field);panel.style.transform=`translate3d(${currentCx-targetX-pw/2}px,${currentCy-targetY-ph/2}px,0) scale(${scaleX},${scaleY}) rotateY(${angle}rad)`;
       });

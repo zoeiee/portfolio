@@ -1,87 +1,280 @@
 "use client";
 
-import { useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState } from "react";
-import { PUBLISHED_PROJECTS } from "@/data/projects";
-import { buildNotebookPages,nextPage,resolvePage,visiblePages,NOTEBOOK } from "@/lib/notebook/model";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { NOTEBOOK_PROJECTS, type Project } from "@/data/projects";
+import { boardRegionIds, NOTEBOOK } from "@/lib/notebook/model";
 import type { Point } from "@/lib/scene-config";
-import { GraphNotebook,type TurnPlan } from "./GraphNotebook";
 import { MyWorksEntryTransition } from "./MyWorksEntryTransition";
 import { NotebookInspector } from "./NotebookInspector";
+import { StudyBoard } from "./StudyBoard";
+import { WorkingInk, workingNotes } from "./WorkingInk";
 import "./notebook.css";
 
-function initialPage(){try{const hash=decodeURIComponent(location.hash.slice(1)).split("/");return hash[1]||sessionStorage.getItem("portfolio.notebook.page")||"introduction";}catch{return "introduction";}}
+const studySrc = "/images/works/study.webp";
+const registerRoute = { project: null, region: null };
+type Route = { project: Project | null; region: string | null };
 
-export default function MyWorks({origin,reduced,direct=false,onArrive,onExit,onExitStart}:{origin:Point;reduced:boolean;direct?:boolean;onArrive:()=>void;onExit:()=>void;onExitStart:()=>void}){
-  const root=useRef<HTMLElement>(null),busy=useRef(false),serial=useRef(0),exitTimer=useRef<ReturnType<typeof setTimeout>|null>(null),finishRef=useRef<()=>void>(()=>{}),pointer=useRef<{x:number;y:number}|null>(null);
-  const pages=useMemo(()=>buildNotebookPages(PUBLISHED_PROJECTS),[]);
-  const [mobile,setMobile]=useState(()=>innerWidth<NOTEBOOK.breakpoint),[pageId,setPageId]=useState(initialPage),[plan,setPlan]=useState<TurnPlan|null>(null),[phase,setPhase]=useState<"entering"|"open"|"returning">(direct?"open":"entering");
-  const cursor=resolvePage(pageId,pages,mobile),view=visiblePages(cursor,pages,mobile),current=useRef(cursor),phaseRef=useRef(phase);
-  useLayoutEffect(()=>{current.current=cursor;phaseRef.current=phase;},[cursor,phase]);
-  const focusPage=useCallback(()=>{requestAnimationFrame(()=>{const heading=root.current?.querySelector<HTMLElement>(".notebook-left h2,.notebook-right h2");if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}});},[]);
-  const remember=useCallback((index:number,historyMode:"push"|"replace"|"none"="push")=>{
-    const id=index===-1?"cover":pages[index]?.id||"introduction";current.current=index;setPageId(id);
-    try{sessionStorage.setItem("portfolio.notebook.page",id==="cover"?"introduction":id);}catch{}
-    if(historyMode!=="none"){const hash=index===0?"#works":`#works/${encodeURIComponent(id)}`;if(location.hash!==hash)history[historyMode==="push"?"pushState":"replaceState"]({...history.state,worksNotebook:true},"",hash);}
-  },[pages]);
-  const exit=useCallback((updateHistory=true)=>{
-    if(phaseRef.current==="returning")return;phaseRef.current="returning";serial.current++;busy.current=false;setPlan(null);setPhase("returning");onExitStart();
-    if(updateHistory&&location.hash.startsWith("#works"))history.replaceState(history.state,"",location.pathname+location.search);
-    exitTimer.current=setTimeout(onExit,updateHistory?(reduced?80:NOTEBOOK.exitMs):0);
-  },[onExit,onExitStart,reduced]);
-  const finish=useCallback(()=>{finishRef.current();},[]);
-  const turnTo=useCallback((target:number|null,historyMode:"push"|"none"="push")=>{
-    const from=current.current;if(target===null||target===from||busy.current||phaseRef.current!=="open")return;
-    const direction=target>from?1:-1,key=++serial.current;
-    if(reduced){remember(target,historyMode);focusPage();return;}
-    busy.current=true;
-    finishRef.current=()=>{if(serial.current!==key)return;busy.current=false;remember(target,historyMode);setPlan(null);focusPage();};
-    setPlan({from,to:target,direction,key});
-  },[reduced,remember,focusPage]);
-  const turn=useCallback((direction:1|-1)=>turnTo(nextPage(current.current,direction,pages.length,mobile)),[turnTo,pages,mobile]);
-  const selectProject=useCallback((slug:string)=>{const index=pages.findIndex(page=>page.id===slug);if(index>=0)turnTo(mobile?index:Math.floor(index/2)*2);},[pages,mobile,turnTo]);
-  const selectIndex=useCallback(()=>{const index=pages.findIndex(page=>page.kind==="index");turnTo(mobile?Math.max(0,index):Math.floor(Math.max(0,index)/2)*2);},[pages,mobile,turnTo]);
-  const arrived=useCallback(()=>{phaseRef.current="open";setPhase("open");onArrive();focusPage();},[onArrive,focusPage]);
+let warmStudy: Promise<unknown> | undefined;
+export function preloadStudy() {
+  if (!warmStudy) {
+    const room = new Image();
+    room.src = studySrc;
+    warmStudy = room.decode().catch(() => undefined);
+  }
+  return warmStudy;
+}
 
-  useEffect(()=>{
-    const previous=document.body.style.overflow;document.body.style.overflow="hidden";root.current?.focus({preventScroll:true});if(direct){onArrive();focusPage();}
-    const media=matchMedia(`(max-width:${NOTEBOOK.breakpoint-1}px)`);
-    const resize=()=>{if(busy.current)finishRef.current();setMobile(media.matches);};media.addEventListener("change",resize);window.addEventListener("resize",resize);
-    return()=>{document.body.style.overflow=previous;media.removeEventListener("change",resize);window.removeEventListener("resize",resize);if(exitTimer.current)clearTimeout(exitTimer.current);};
-  },[direct,onArrive,focusPage]);
-  useEffect(()=>{
-    const pop=()=>{if(!location.hash.startsWith("#works")){exit(false);return;}if(busy.current){serial.current++;busy.current=false;setPlan(null);}const requested=decodeURIComponent(location.hash.slice(1)).split("/")[1]||"introduction";remember(resolvePage(requested,pages,mobile),"none");focusPage();};
-    window.addEventListener("popstate",pop);window.addEventListener("hashchange",pop);return()=>{window.removeEventListener("popstate",pop);window.removeEventListener("hashchange",pop);};
-  },[exit,remember,pages,mobile,focusPage]);
-  useEffect(()=>{
-    const keydown=(event:KeyboardEvent)=>{
-      if(event.key==="Escape"){event.preventDefault();event.stopPropagation();exit();return;}
-      if(event.key==="Tab"){
-        const focusable=[...root.current!.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],[tabindex="0"]')].filter(node=>node.getClientRects().length&&!node.closest('[inert]'));
-        const first=focusable[0],last=focusable.at(-1);if(!first){event.preventDefault();return;}if(event.shiftKey&&(document.activeElement===first||!root.current!.contains(document.activeElement))){event.preventDefault();last!.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}return;
+function readRoute(): Route {
+  const match = location.hash.match(/^#works\/([^/]+)(?:\/([^/]+))?$/);
+  const project = NOTEBOOK_PROJECTS.find(item => item.slug === match?.[1]);
+  if (!project) return registerRoute;
+  const region = boardRegionIds(project).find(id => id === match?.[2]) ?? null;
+  return { project, region };
+}
+
+function pathFor(route: Route) {
+  return route.project ? `#works/${route.project.slug}${route.region ? `/${route.region}` : ""}` : "#works";
+}
+
+const cameraDuration = 1320;
+const roomFrames: Keyframe[] = [
+  { offset: 0, transform: "translate3d(1%,-32%,0) scale(.67) rotate(-3deg)", easing: "cubic-bezier(.3,.04,.45,1)" },
+  { offset: .42, transform: "translate3d(1%,-8%,0) scale(.76) rotate(-1.7deg)", easing: "cubic-bezier(.27,.07,.16,1)" },
+  { offset: 1, transform: "translate3d(0,0,0) scale(1) rotate(0deg)" },
+];
+const registerFrames: Keyframe[] = [
+  { offset: 0, transform: "perspective(1300px) translate3d(0,0,0) scale(1) rotateX(0deg)", easing: "cubic-bezier(.3,.04,.52,1)" },
+  { offset: .36, transform: "perspective(1300px) translate3d(-2%,22%,0) scale(.82) rotateX(31deg) rotateZ(-3deg)", easing: "cubic-bezier(.44,.04,.56,1)" },
+  { offset: .76, transform: "perspective(1300px) translate3d(-7%,102%,0) scale(.60) rotateX(49deg) rotateZ(-6deg)" },
+  { offset: 1, transform: "perspective(1300px) translate3d(-7%,116%,0) scale(.55) rotateX(51deg) rotateZ(-6deg)" },
+];
+const backdropFrames: Keyframe[] = [
+  { transform: "scale(1.13) translateY(-6%)", offset: 0 },
+  { transform: "scale(1.04) translateY(-1%)", offset: .48, easing: "ease-out" },
+  { transform: "scale(1) translateY(0)", offset: 1 },
+];
+
+export default function MyWorks({ origin, reduced, direct = false, onArrive, onExit, onExitStart }: {
+  origin: Point; reduced: boolean; direct?: boolean; onArrive: () => void; onExit: () => void; onExitStart: () => void;
+}) {
+  const root = useRef<HTMLElement>(null);
+  const register = useRef<HTMLDivElement>(null);
+  const studio = useRef<HTMLDivElement>(null);
+  const choosingProject = useRef(false);
+  const selectedButton = useRef<HTMLButtonElement | null>(null);
+  const session = useRef<string | null>(null);
+  const leaving = useRef(false);
+  const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animationGroup = useRef<Animation[]>([]);
+  const [phase, setPhase] = useState<"entering" | "open" | "returning">(direct ? "open" : "entering");
+  const [route, setRoute] = useState(readRoute);
+  const [displayed, setDisplayed] = useState(() => readRoute().project ?? NOTEBOOK_PROJECTS[0]);
+  const intendedBoard = useRef(Boolean(route.project));
+  const [travelling, setTravelling] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const board = Boolean(route.project);
+
+  const focusRegister = useCallback(() => {
+    const requested = selectedButton.current;
+    const fallback = root.current?.querySelector<HTMLButtonElement>(".register-entry");
+    (requested?.isConnected ? requested : fallback)?.focus({ preventScroll: true });
+  }, []);
+
+  const arrived = useCallback(() => {
+    setPhase("open");
+    onArrive();
+    requestAnimationFrame(focusRegister);
+  }, [onArrive, focusRegister]);
+
+  const exit = useCallback((replace = true) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    setPhase("returning");
+    onExitStart();
+    if (replace) history.replaceState({ ...history.state, worksStudy: undefined }, "", location.pathname + location.search);
+    exitTimer.current = setTimeout(onExit, replace && !reduced ? NOTEBOOK.exitMs : 0);
+  }, [onExit, onExitStart, reduced]);
+
+  const navigate = useCallback((next: Route, mode: "push" | "replace" | "none" = "push") => {
+    if (mode !== "none" && location.hash !== pathFor(next)) history[mode === "push" ? "pushState" : "replaceState"](
+      { ...history.state, worksStudy: { session: session.current, level: next.region ? 2 : next.project ? 1 : 0 } }, "", pathFor(next)
+    );
+    const nextBoard = Boolean(next.project);
+    if (nextBoard !== intendedBoard.current) {
+      intendedBoard.current = nextBoard;
+      setTravelling(true);
+    }
+    if (next.project) setDisplayed(next.project);
+    setRoute(next);
+  }, []);
+
+  const up = useCallback((toRegister = false) => {
+    if (!route.project) return;
+    const next = toRegister || !route.region ? registerRoute : { project: route.project, region: null };
+    const state = history.state?.worksStudy;
+    const nextLevel = next.project ? 1 : 0;
+    if (state?.session === session.current && state.level > nextLevel) history.go(nextLevel - state.level);
+    else navigate(next, "replace");
+  }, [route, navigate]);
+
+  useEffect(() => {
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    session.current = crypto.randomUUID();
+    if (!direct || !readRoute().project) history.replaceState(
+      { ...history.state, worksStudy: { session: session.current, level: 0 } }, "", "#works"
+    );
+    let disposed = false;
+    void preloadStudy().then(() => { if (!disposed) setSceneReady(true); });
+    if (direct) {
+      onArrive();
+      if (!readRoute().project) requestAnimationFrame(focusRegister);
+      else requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(".board-heading h3")?.focus({ preventScroll: true }));
+    } else root.current?.focus({ preventScroll: true });
+    return () => {
+      disposed = true;
+      document.body.style.overflow = old;
+      if (exitTimer.current) clearTimeout(exitTimer.current);
+    };
+  }, [direct, onArrive, focusRegister]);
+
+  useEffect(() => {
+    function syncLocation() {
+      if (!/^#works(?:\/|$)/.test(location.hash)) { exit(false); return; }
+      navigate(readRoute(), "none");
+    }
+    window.addEventListener("hashchange", syncLocation);
+    window.addEventListener("popstate", syncLocation);
+    return () => {
+      window.removeEventListener("hashchange", syncLocation);
+      window.removeEventListener("popstate", syncLocation);
+    };
+  }, [exit, navigate]);
+
+  useLayoutEffect(() => {
+    if (phase !== "open") return;
+    const room = studio.current;
+    const book = register.current;
+    const backdrop = root.current?.querySelector<HTMLElement>(".works-environment");
+    if (!room || !book || !backdrop) return;
+    const group = animationGroup.current;
+    if (!travelling) return;
+    let active = true;
+    const started = performance.now();
+    const direction = board ? 1 : -1;
+    const duration = reduced ? 1 : cameraDuration;
+
+    if (!group.length) {
+      for (const [node, frames] of [[room, roomFrames], [book, registerFrames], [backdrop, backdropFrames]] as const) {
+        const animation = node.animate(frames, { duration, fill: "both" });
+        animation.pause();
+        animation.currentTime = board ? 0 : duration;
+        group.push(animation);
       }
-      if((event.target as HTMLElement).closest("input,textarea,select,[contenteditable=true]"))return;
-      if(["ArrowLeft","ArrowRight","Home","End"].includes(event.key)){event.preventDefault();if(event.key==="Home")turnTo(-1);else if(event.key==="End")turnTo(mobile?pages.length-1:Math.floor((pages.length-1)/2)*2);else turn(event.key==="ArrowRight"?1:-1);}
-    };window.addEventListener("keydown",keydown);return()=>window.removeEventListener("keydown",keydown);
-  },[exit,turn,turnTo,mobile,pages]);
+    }
+    for (const animation of group) {
+      animation.updatePlaybackRate(direction);
+      animation.play();
+    }
+    void Promise.all(group.map(animation => animation.finished)).then(() => {
+      if (!active) return;
+      if (root.current) {
+        root.current.dataset.cameraDuration = String(Math.round(performance.now() - started));
+        root.current.dataset.cameraSettled = board ? "board" : "register";
+      }
+      setTravelling(false);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [board, phase, reduced, travelling]);
 
-  const previous=nextPage(cursor,-1,pages.length,mobile),next=nextPage(cursor,1,pages.length,mobile),turning=Boolean(plan),active=phase==="open";
-  return <section ref={root} className="works-world" role="dialog" aria-modal="true" aria-labelledby="works-dialog-title" tabIndex={-1} data-phase={phase} data-page={cursor===-1?"cover":pages[cursor]?.id} data-published={PUBLISHED_PROJECTS.length} data-turning={turning||undefined} data-origin={`${origin.x},${origin.y}`} data-mobile={mobile||undefined}>
-    <h2 id="works-dialog-title" className="sr-only">My Works — A graph-paper notebook</h2>
+  useLayoutEffect(() => {
+    if (travelling) return;
+    const group = animationGroup.current;
+    group.forEach(animation => animation.cancel());
+    animationGroup.current = [];
+    if (!group.length || phase !== "open") return;
+    if (board) studio.current?.querySelector<HTMLElement>(".board-heading h3")?.focus({ preventScroll: true });
+    else focusRegister();
+  }, [travelling, board, phase, focusRegister]);
+
+  useEffect(() => () => animationGroup.current.forEach(animation => animation.cancel()), []);
+
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (travelling) return;
+        if (route.project) up();
+        else exit();
+        return;
+      }
+      if (event.key !== "Tab" || !root.current) return;
+      const controls = [...root.current.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],[tabindex="0"]')]
+        .filter(node => node.getClientRects().length && !node.closest("[inert]"));
+      const first = controls[0], last = controls.at(-1);
+      if (!first || !last) { event.preventDefault(); return; }
+      const focused = document.activeElement;
+      if (event.shiftKey && (focused === first || !root.current.contains(focused))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (focused === last || !root.current.contains(focused))) { event.preventDefault(); first.focus(); }
+    }
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, [exit, route.project, travelling, up]);
+
+  const registerActive = phase === "open" && !board && !travelling;
+  const boardActive = phase === "open" && board && !travelling;
+  const pageCount = 2;
+  const entriesPerPage = Math.ceil(NOTEBOOK_PROJECTS.length / pageCount);
+  return <section ref={root} className="works-world" role="dialog" aria-modal="true" aria-labelledby="works-dialog-title"
+    tabIndex={-1} data-phase={phase} data-view={board ? "board" : "register"} data-travelling={travelling || undefined}
+    data-origin={`${origin.x},${origin.y}`}>
+    <h2 id="works-dialog-title" className="sr-only">My Works</h2>
     <div className="works-environment" aria-hidden="true"/>
-    <header className="works-header" inert={!active||undefined} aria-hidden={!active||undefined}><button className="works-return" onClick={()=>exit()} disabled={!active}>← <span>Return to the mountains</span></button><span className="works-header-label">My Works <i>/</i> A research notebook</span></header>
-    <div className="works-book-region" inert={!active||undefined} aria-hidden={!active||undefined}
-      onPointerDown={event=>{if((event.target as HTMLElement).closest("button,a,pre,details"))return;pointer.current={x:event.clientX,y:event.clientY};event.currentTarget.setPointerCapture(event.pointerId);}}
-      onPointerCancel={()=>{pointer.current=null;}}
-      onPointerUp={event=>{const start=pointer.current;pointer.current=null;if(!start)return;const dx=event.clientX-start.x,dy=event.clientY-start.y;if(Math.abs(dx)>64&&Math.abs(dy)<Math.abs(dx)*.65)turn(dx<0?1:-1);}}>
-      <GraphNotebook view={view} fromView={visiblePages(plan?.from??cursor,pages,mobile)} toView={visiblePages(plan?.to??cursor,pages,mobile)} plan={plan} mobile={mobile} cursor={cursor} onComplete={finish} onProject={selectProject} onIndex={selectIndex} onPrevious={()=>turn(-1)} onNext={()=>turn(1)} canPrevious={previous!==null} canNext={next!==null}/>
+    <div ref={studio} className="study-scene" inert={!boardActive || undefined} aria-hidden={!boardActive || undefined}>
+      {displayed && <StudyBoard key={displayed.id} project={displayed} region={route.region} reduced={reduced}
+        onFocus={id => { if (boardActive) navigate({ project: displayed, region: id }); }}
+        onOverview={() => { if (route.region) up(); }} onReturn={() => { if (boardActive) up(true); }}/>}
     </div>
-    <footer className="notebook-toolbar" inert={!active||undefined} aria-hidden={!active||undefined}>
-      <span className="notebook-key-hint">{mobile?"Swipe to turn a page":"← → to turn pages"}</span>
-      <nav aria-label="Notebook pages"><button onClick={()=>turn(-1)} disabled={!active||previous===null||turning} aria-label="Previous notebook page"><span aria-hidden="true">←</span><span>{cursor===0?"Cover":"Previous"}</span></button><span className="notebook-page-count" aria-live="polite">{cursor===-1?"Cover":mobile?`${String(cursor+1).padStart(2,"0")} / ${String(pages.length).padStart(2,"0")}`:`${String(cursor+1).padStart(2,"0")} — ${String(Math.min(cursor+2,pages.length)).padStart(2,"0")}`}</span><button onClick={()=>turn(1)} disabled={!active||next===null||turning} aria-label={cursor===-1?"Open notebook":"Next notebook page"}><span>{cursor===-1?"Open":"Next"}</span><span aria-hidden="true">→</span></button></nav>
-      <span className="notebook-archive-status">{PUBLISHED_PROJECTS.length===0?"No published entries":`${PUBLISHED_PROJECTS.length} published ${PUBLISHED_PROJECTS.length===1?"entry":"entries"}`}</span>
-    </footer>
-    {phase==="entering"&&<MyWorksEntryTransition reduced={reduced} onComplete={arrived}/>}
-    <NotebookInspector world={root} entering={phase==="entering"} turning={turning}/>
-    <span className="sr-only" role="status" aria-live="polite">{phase==="entering"?"The night sky is becoming a graph-paper notebook.":phase==="returning"?"Returning to the mountains.":turning?"Turning the page.":`Notebook ${cursor===-1?"cover":`page ${cursor+1}`}. ${PUBLISHED_PROJECTS.length} published projects.`}</span>
+    <div className="register-camera" ref={register} inert={!registerActive || undefined} aria-hidden={!registerActive || undefined}>
+      <div className="register-scroll">
+        <div className="notebook-stage">
+          <div className="graph-notebook">
+            {Array.from({ length: pageCount }, (_, page) => <section className="register-page graph-paper" key={page}>
+              <div className="register-writing">
+                <div className="register-index">
+                  {page === 0 && <p className="register-name">My Works</p>}
+                  {NOTEBOOK_PROJECTS.slice(page * entriesPerPage, (page + 1) * entriesPerPage).map(project =>
+                    <button key={project.id} className="register-entry" data-selected={route.project?.id === project.id || undefined}
+                      onClick={event => {
+                        if (!registerActive || choosingProject.current) return;
+                        choosingProject.current = true;
+                        selectedButton.current = event.currentTarget;
+                        event.currentTarget.dataset.selected = "true";
+                        const open = () => {
+                          choosingProject.current = false;
+                          if (!leaving.current) navigate({ project, region: null });
+                        };
+                        if (sceneReady) open(); else void preloadStudy().then(open);
+                      }}>{project.title} <span aria-hidden="true">↗</span></button>
+                  )}
+                </div>
+                <div aria-hidden="true" className="register-impression">Σ eᵢ = 0 · f′(a) · xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)</div>
+                <div className="register-sketches" aria-hidden="true">
+                  {workingNotes.slice(page * 6, (page + 1) * 6).map(note => <WorkingInk key={note.id} note={note}/>)}
+                </div>
+                <footer className="register-end">
+                  <span>Illustrative practice sketches</span><span>{page + 1}</span>
+                </footer>
+              </div>
+            </section>)}
+            <div className="register-binding" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
+          </div>
+        </div>
+      </div>
+      <button className="works-return" onClick={() => exit()}>← Mountains</button>
+    </div>
+    {phase === "entering" && <MyWorksEntryTransition reduced={reduced} onComplete={arrived}/>}
+    <NotebookInspector world={root} entering={phase === "entering"}/>
+    <span className="sr-only" role="status">{travelling ? (board ? "Looking up at the whiteboard." : "Returning to the register.") : board ? displayed?.title : "Mathematics register"}</span>
   </section>;
 }

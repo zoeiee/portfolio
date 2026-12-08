@@ -13,7 +13,7 @@ import "../room/impossible-room.css";
 
 const ImpossibleRoom = dynamic(() => import("../room/ImpossibleRoom"), { ssr: false });
 const MyWorks = dynamic(() => import("../notebook/MyWorks"), { ssr: false });
-const warmWorks = () => { void import("../notebook/MyWorks").then(()=>document.fonts.load('500 70px "Notebook Hand"')).catch(()=>{}); };
+const warmWorks = () => { void import("../notebook/MyWorks").then(module=>Promise.all([module.preloadStudy(), document.fonts.load('500 70px "Notebook Hand"')])).catch(()=>{}); };
 const warmRoom = (urgent = false) => {
   void import("../room/ImpossibleRoom").catch(()=>{});
   void warmRoomAssets(urgent);
