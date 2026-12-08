@@ -45,3 +45,30 @@ repository visibility as part of synchronization.
 - Pause the daily job with `npm run sync:pause`, resume with `npm run sync:resume`,
   or unload it with `npm run sync:unload`. If a task is incomplete, leave the
   development guard in place and report what remains.
+
+## Personal Git identity and attribution
+
+These are the user's standing preferences for future Git operations in this
+portfolio, including authorized session commits and native daily synchronization.
+
+- Use `Aditi Jha <aditijha934@gmail.com>` as both Git author and committer.
+  This existing identity is associated with the connected GitHub account
+  `zoeiee`. Use repository-local Git configuration and the identity in
+  `.portfolio-sync.json`. Never substitute a generic Codex/OpenAI identity.
+- Keep commit messages concise, conventional and descriptive. Do not add optional
+  Codex/OpenAI co-author trailers or promotional generated-by suffixes.
+- Use supported configuration for optional attribution when available. The
+  installed CLI reports `codex_git_commit` as removed and disabled. Do not add
+  obsolete settings or disable mandatory provenance, signing, hooks or policies.
+  If a tool requires bot authorship or a mandatory attribution, explain it and
+  leave the final commit/push to the user's local Git terminal.
+- Before every push, inspect the actual author, committer and complete message of
+  each pending commit using `node scripts/git-attribution.mjs origin/main`.
+  The session and daily sync scripts perform this same audit. Resolve mismatches
+  through user review rather than removing metadata automatically.
+- Preserve previously pushed commits and existing history. Do not amend, rebase,
+  rewrite authors, force-push, or alter historical Codex attribution without
+  explicit permission. These preferences apply to future commits.
+- Preserve daily synchronization, its schedule and logs. A moved checkout needs
+  the native job's working directory and script path updated to the actual
+  repository. Report authentication or remote-visibility blockers accurately.

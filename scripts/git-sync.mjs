@@ -1,3 +1,4 @@
+import { auditCommit, auditPendingCommits, commitIdentityEnvironment } from "./git-attribution.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync,readFileSync,writeFileSync,unlinkSync,mkdirSync,lstatSync } from "node:fs";
 import { dirname,resolve,join } from "node:path";
@@ -5,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { pathAllowed,containsSecret,snapshotHash,dailyWindow,meaningfulMessage } from "./sync-policy.mjs";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),".."),args=process.argv.slice(2),config=JSON.parse(readFileSync(join(root,".portfolio-sync.json"),"utf8"));
-const env={...process.env,GIT_TERMINAL_PROMPT:"0",GH_PROMPT_DISABLED:"1",PATH:`${dirname(process.execPath)}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`};
+const env={...commitIdentityEnvironment(config),GIT_TERMINAL_PROMPT:"0",GH_PROMPT_DISABLED:"1",PATH:`${dirname(process.execPath)}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`};
 function run(command,argv,{allowFailure=false,quiet=false}={}){const result=spawnSync(command,argv,{cwd:root,env,encoding:"utf8",timeout:command==="npm"?300000:45000,maxBuffer:12*1024*1024});if(result.status!==0&&!allowFailure)throw new Error(`${command} ${argv.slice(0,2).join(" ")} failed: ${(result.stderr||result.stdout||result.error?.message||"unknown error").slice(-1200)}`);if(!quiet&&command==="npm")process.stdout.write(result.stdout||"");return result;}
 const git=(...argv)=>run("git",argv,{quiet:true}).stdout.trim();
 const gitDir=resolve(root,git("rev-parse","--git-dir")),statePath=join(gitDir,"portfolio-sync-status.json"),reviewPath=join(gitDir,"portfolio-sync-reviewed.json"),receiptPath=join(gitDir,"portfolio-sync-verified.json"),developing=join(gitDir,"portfolio-development-in-progress"),paused=join(gitDir,"portfolio-sync-paused"),lock=join(gitDir,"portfolio-sync-running.lock");
@@ -25,6 +26,7 @@ function checks(){
 }
 function fingerprint(files){return snapshotHash(git("rev-parse","HEAD"),git("branch","--show-current"),files);}
 function pushVerified(){
+  auditCommit(root, "HEAD", config);
   if(!config.configured)throw new Error("GitHub setup awaits local CLI authentication and a verified private remote. Local commits are preserved.");
   const branch=git("branch","--show-current");if(branch!==config.branch)throw new Error(`Automatic sync is restricted to ${config.branch}; ${branch} needs session review.`);
   const expected=`https://github.com/${config.repository}.git`,remote=git("remote","get-url",config.remote);if(remote!==expected)throw new Error("Remote URL differs from the verified repository; push cancelled.");
@@ -36,6 +38,8 @@ function pushVerified(){
   const remoteHead=git("rev-parse",`${config.remote}/${config.branch}`);if(run("git",["merge-base","--is-ancestor",remoteHead,"HEAD"],{allowFailure:true}).status!==0)throw new Error("Remote contains newer or divergent work; fetch completed, no merge/reset/push performed.");
   const head=git("rev-parse","HEAD");if(head===remoteHead)return status("up-to-date","No push needed.",{commit:head});
   const receipt=read(receiptPath);if(receipt?.commit!==head)throw new Error("The local head lacks a matching successful validation receipt; review it before pushing.");
+  const metadata = auditPendingCommits(root, config, remoteHead);
+  console.log(JSON.stringify({ attributionVerified: true, commits: metadata }));
   run("git",["push","--porcelain",config.remote,`HEAD:refs/heads/${config.branch}`]);
   const received=git("ls-remote",config.remote,`refs/heads/${config.branch}`).split(/\s+/)[0];if(received!==head)throw new Error("Remote verification did not match the expected commit.");return status("pushed","Verified commit received by GitHub.",{commit:head,repository:repo.html_url,branch});
 }
@@ -68,6 +72,7 @@ function main(){
         if(containsSecret(staged.stdout))throw new Error(`Staged credential detected in ${file.path}; no commit created.`);
       }
       run("git",["commit","-m",review.message]);
+      auditCommit(root, "HEAD", config);
       const commit=git("rev-parse","HEAD");writeFileSync(receiptPath,JSON.stringify({commit,checkedAt:review.checkedAt,message:review.message},null,2));unlinkSync(reviewPath);status("committed","Reviewed development change committed.",{commit});
     }
     if(args.includes("--verify-head")){if(files.length)throw new Error("Commit the reviewed snapshot before verifying head.");checks();writeFileSync(receiptPath,JSON.stringify({commit:git("rev-parse","HEAD"),checkedAt:new Date().toISOString()},null,2));}

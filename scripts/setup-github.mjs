@@ -1,16 +1,17 @@
+import { auditCommit, commitIdentityEnvironment } from "./git-attribution.mjs";
 import { spawnSync } from "node:child_process";
 import { readFileSync,writeFileSync } from "node:fs";
 import { resolve,dirname,join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),".."),file=join(root,".portfolio-sync.json"),config=JSON.parse(readFileSync(file,"utf8"));
-const env={...process.env,GIT_TERMINAL_PROMPT:"0",GH_PROMPT_DISABLED:"1"};
+const env={...commitIdentityEnvironment(config),GIT_TERMINAL_PROMPT:"0",GH_PROMPT_DISABLED:"1"};
 function run(command,args,allowFailure=false){const result=spawnSync(command,args,{cwd:root,env,encoding:"utf8",timeout:command==="node"?300000:90000,maxBuffer:12*1024*1024});if(result.status!==0&&!allowFailure)throw new Error((result.stderr||result.stdout||result.error?.message||"Command failed").slice(-1800));return result;}
 const git=(...args)=>run("git",args).stdout.trim();
 try{
   const profile=JSON.parse(run("gh",["api","user"]).stdout),owner=config.repository.split("/")[0];
   if(profile.login!==owner)throw new Error(`Authenticate GitHub CLI as ${owner} before setup.`);
-  if(profile.email!==config.authorEmail){const emails=JSON.parse(run("gh",["api","user/emails"]).stdout);if(!emails.some(e=>e.email===config.authorEmail&&e.verified))throw new Error("The project email is not verified on the authenticated GitHub account.");}
+  const emails=JSON.parse(run("gh",["api","user/emails"]).stdout);if(!emails.some(e=>e.email===config.authorEmail&&e.verified))throw new Error("The project email is not verified on the authenticated GitHub account.");
   if(git("status","--porcelain"))throw new Error("Commit the reviewed project changes before remote setup; uncommitted work was left untouched.");
   run(process.execPath,["scripts/audit-history.mjs"]);for(const check of ["lint","typecheck","test","build"])run("npm",["run",check]);
   if(git("status","--porcelain"))throw new Error("Validation changed generated files; review and commit those changes before the initial push.");
@@ -25,9 +26,11 @@ try{
   run("git",["config","--local","credential.https://github.com.helper",""]);run("git",["config","--local","--add","credential.https://github.com.helper",`!${ghPath} auth git-credential`]);
   if(origin.status!==0)run("git",["remote","add",config.remote,remote]);
   run("git",["config","--local","user.name",config.authorName]);run("git",["config","--local","user.email",config.authorEmail]);
+  run("git",["config","--local","user.useConfigOnly","true"]);
   const previous=git("branch","--show-current");
   if(previous!==config.branch){const hasBranch=run("git",["show-ref","--verify",`refs/heads/${config.branch}`],true).status===0;if(hasBranch){run("git",["merge-base","--is-ancestor",config.branch,"HEAD"]);run("git",["switch",config.branch]);run("git",["merge","--ff-only",previous]);}else run("git",["switch","-c",config.branch]);}
   // New, private repository only. No remote history is reset or force-pushed.
+  console.log(JSON.stringify({ attributionVerified: true, commit: auditCommit(root, "HEAD", config) }));
   run("git",["push","--set-upstream",config.remote,config.branch]);
   if(previous!==config.branch)run("git",["push",config.remote,previous]);run("git",["push",config.remote,"--tags"]);
   if(created)run("gh",["repo","edit",config.repository,"--default-branch",config.branch]);

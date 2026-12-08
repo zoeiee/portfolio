@@ -19,6 +19,7 @@
     "sync:resume": "node scripts/git-sync.mjs --resume",
     "sync:install": "node scripts/install-sync-launchd.mjs --install",
     "sync:unload": "node scripts/install-sync-launchd.mjs --unload",
+    "git:verify-attribution": "node scripts/git-attribution.mjs",
     "git:setup": "node scripts/setup-github.mjs"
   },
   "dependencies": {
