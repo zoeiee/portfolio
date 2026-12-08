@@ -24,10 +24,10 @@ export const boardSections = [
 ] as const;
 
 export const boardExamples = [
-  { id: "geometry", label: "Circle construction and tangent", notes: [0, 1], annotation: "mark the midpoint before measuring d" },
-  { id: "motion", label: "Circular orbit and vector projection", notes: [3, 7], annotation: "radial acceleration ⟂ tangential velocity" },
-  { id: "models", label: "Least squares and conditional probability", notes: [2, 5], annotation: "condition first; choose the denominator" },
-  { id: "numerics", label: "Trapezoid estimate and Newton iteration", notes: [4, 6], annotation: "compare with the exact value" },
+  { id: "geometry", label: "Residuals and least squares" },
+  { id: "motion", label: "Small example and residual plot" },
+  { id: "models", label: "Projection and matrix form" },
+  { id: "numerics", label: "Changing the basis and centering" },
 ] as const;
 
 export function boardRegionIds(project: Project): string[] {

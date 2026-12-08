@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, type PointerEvent } from "react";
 import type { Project, ProjectContent as Content } from "@/data/projects";
 import { boardExamples, boardRegionIds, boardSections, hasContent, projectLinks } from "@/lib/notebook/model";
 import { ProjectContent, ProjectFigure, ProjectPlot } from "./ProjectContent";
-import { WorkingInk, workingNotes } from "./WorkingInk";
+import { BoardWorking } from "./RegisterManuscript";
 
 type Camera = { x: number; y: number; scale: number };
 type Point = { x: number; y: number };
@@ -49,6 +49,33 @@ export function StudyBoard({ project, region, reduced, onFocus, onOverview, onRe
     const target = region ? panel.querySelector<HTMLElement>(`[data-region="${region}"]`) : null;
 
     function arrange(animate: boolean) {
+      if (project.placeholder && panel) {
+        const ink = [...panel.querySelectorAll<SVGSVGElement>(".board-continuous-ink > svg")]
+          .find(svg => getComputedStyle(svg).display !== "none");
+        const host = panel.querySelector<HTMLElement>(".board-regions");
+        if (ink && host) {
+          // Hotspots follow the drawn coordinates, including the SVG's natural letterboxing.
+          const panelScale = panel.getBoundingClientRect().width / panel.offsetWidth || 1;
+          const inkBox = ink.getBoundingClientRect();
+          const hostBox = host.getBoundingClientRect();
+          const view = ink.viewBox.baseVal;
+          const width = inkBox.width / panelScale;
+          const height = inkBox.height / panelScale;
+          const inkScale = Math.min(width / view.width, height / view.height);
+          const originX = (inkBox.left - hostBox.left) / panelScale + (width - view.width * inkScale) / 2;
+          const originY = (inkBox.top - hostBox.top) / panelScale + (height - view.height * inkScale) / 2;
+          const bounds = view.width < 1000
+            ? { geometry: [12, 62, 405, 550], motion: [12, 635, 405, 485], models: [452, 60, 405, 560], numerics: [452, 646, 405, 480] }
+            : { geometry: [24, 65, 650, 390], motion: [20, 450, 680, 455], models: [750, 48, 660, 527], numerics: [750, 573, 670, 355] };
+          for (const [id, [x, y, w, h]] of Object.entries(bounds)) {
+            const cell = host.querySelector<HTMLElement>(`[data-region="${id}"]`);
+            if (cell) Object.assign(cell.style, {
+              left: `${originX + x * inkScale}px`, top: `${originY + y * inkScale}px`,
+              width: `${w * inkScale}px`, height: `${h * inkScale}px`,
+            });
+          }
+        }
+      }
       if (!viewer || !panel || !target) {
         pose.current = neutral;
         if (panel) {
@@ -161,13 +188,13 @@ export function StudyBoard({ project, region, reduced, onFocus, onOverview, onRe
             {project.placeholder ? <p>Project notes haven’t been added yet.</p> :
               <>{(project.category || project.year) && <p>{[project.category, project.year].filter(Boolean).join(" · ")}</p>}{project.description && <p className="board-description">{project.description}</p>}</>}
           </header>
-          {project.placeholder && <div className="board-header-scratch" aria-hidden="true">
-            <span>check at the boundary</span><i>h → 0</i><span>units before values</span>
-          </div>}
+          {project.placeholder && <div className="board-continuous-ink"><BoardWorking/></div>}
           <div className={`board-regions${project.placeholder ? " board-examples" : ""}`}>
             {project.placeholder ? boardExamples.map(item => {
-              const sketches = item.notes.map(index => <WorkingInk key={index} note={workingNotes[index]} marker/>);
-              return renderRegion(item.id, item.label, <>{sketches}<span aria-hidden="true" className="board-margin-note">{item.annotation}</span></>, <><span className="sr-only">Illustrative mathematics</span>{sketches}<p className="board-example-label">Practice sketches</p></>);
+              return renderRegion(item.id, item.label,
+                <span className="sr-only">{item.label}</span>,
+                <p className="sr-only">{item.label}. Illustrative working notes, not project results.</p>);
+
             }) : boardSections.filter(section => regions.includes(section.id)).map(section => renderRegion(section.id, section.label,
               <><span className="board-region-title">{section.label}</span><span className="board-snippet">{section.fields.map(([key]) => snippet(project[key])).find(Boolean)}</span></>,
               <>

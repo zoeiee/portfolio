@@ -7,7 +7,7 @@ import type { Point } from "@/lib/scene-config";
 import { MyWorksEntryTransition } from "./MyWorksEntryTransition";
 import { NotebookInspector } from "./NotebookInspector";
 import { StudyBoard } from "./StudyBoard";
-import { WorkingInk, workingNotes } from "./WorkingInk";
+import { RegisterManuscript } from "./RegisterManuscript";
 import "./notebook.css";
 
 const studySrc = "/images/works/study.webp";
@@ -241,36 +241,31 @@ export default function MyWorks({ origin, reduced, direct = false, onArrive, onE
           <div className="graph-notebook">
             {Array.from({ length: pageCount }, (_, page) => <section className="register-page graph-paper" key={page}>
               <div className="register-writing">
-                <div className="register-index">
-                  {page === 0 && <p className="register-name">My Works</p>}
+                {page === 0 && <p className="register-name">My Works</p>}
+                <RegisterManuscript page={page}/>
+                <div className="register-project-notes">
                   {NOTEBOOK_PROJECTS.slice(page * entriesPerPage, (page + 1) * entriesPerPage).map(project =>
                     <button key={project.id} className="register-entry" data-selected={route.project?.id === project.id || undefined}
                       onClick={event => {
                         if (!registerActive || choosingProject.current) return;
                         choosingProject.current = true;
                         selectedButton.current = event.currentTarget;
-                        event.currentTarget.dataset.selected = "true";
                         const open = () => {
                           choosingProject.current = false;
                           if (!leaving.current) navigate({ project, region: null });
                         };
                         if (sceneReady) open(); else void preloadStudy().then(open);
-                      }}>{project.title} <span aria-hidden="true">↗</span></button>
+                      }}>{project.title}<span aria-hidden="true"> ↗</span></button>
                   )}
                 </div>
-                <div aria-hidden="true" className="register-impression">Σ eᵢ = 0 · f′(a) · xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)</div>
-                <div className="register-sketches" aria-hidden="true">
-                  {workingNotes.slice(page * 6, (page + 1) * 6).map(note => <WorkingInk key={note.id} note={note}/>)}
-                </div>
-                <footer className="register-end">
-                  <span>Illustrative practice sketches</span><span>{page + 1}</span>
-                </footer>
+                <span className="register-page-number" aria-hidden="true">{page + 1}</span>
               </div>
             </section>)}
             <div className="register-binding" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
           </div>
         </div>
       </div>
+      <span className="register-illustration-label">Illustrative working notes</span>
       <button className="works-return" onClick={() => exit()}>← Mountains</button>
     </div>
     {phase === "entering" && <MyWorksEntryTransition reduced={reduced} onComplete={arrived}/>}
