@@ -63,3 +63,7 @@ The four labels are readable and available immediately, with larger invisible hi
 ## Verification
 
 Automated checks cover deterministic stars, complete reveal cycles, exact meteor endpoints, responsive target bounds, source aspect ratio, DPR capping, synchronized arrivals/reveals, pause/resume, hidden-page suspension, resize, and cleanup. Browser checks cover live rendering, the requested desktop/mobile dimensions, all four category journeys and return controls, keyboard activation, Escape, and focus restoration. Device-level reduced-motion emulation is not exposed by the available browser tools; its pause/clock path is covered by the engine test and manual pause control.
+
+## My Works — Beneath the Mountains
+
+The current My Works implementation is an illustrated geological cross-section with two unpublished project chambers and progressively deeper content layers. It replaces the earlier notebook and whiteboards. Open `/#works`; add real project content in `data/projects.ts`. See [the implementation guide](docs/MY-WORKS-GEOLOGY.md) for placement, deep links, accessible navigation and artwork provenance.

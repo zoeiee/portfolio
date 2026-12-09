@@ -1,5 +1,5 @@
 import type { ProjectBlock, ProjectChart, ProjectContent as Content, ProjectImage } from "@/data/projects";
-import { safeLink } from "@/lib/notebook/model";
+import { safeLink } from "@/lib/works/model";
 
 function Figure({image}:{image:ProjectImage}){
   const src=image.src.startsWith("/")&&!image.src.startsWith("//")?image.src:safeLink(image.src);

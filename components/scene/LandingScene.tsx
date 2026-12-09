@@ -14,8 +14,8 @@ import "../room/impossible-room.css";
 const ImpossibleRoom = dynamic(() => import("../room/ImpossibleRoom"), { ssr: false });
 const ContactMe = dynamic(() => import("../contact/ContactMe"), { ssr: false });
 const warmContact = () => { void import("../contact/ContactMe").then(() => document.fonts.load('400 19px "Contact Notes"')).catch(() => {}); };
-const MyWorks = dynamic(() => import("../notebook/MyWorks"), { ssr: false });
-const warmWorks = () => { void import("../notebook/MyWorks").then(module=>Promise.all([module.preloadStudy(), document.fonts.load('500 70px "Notebook Hand"')])).catch(()=>{}); };
+const MyWorks = dynamic(() => import("../works/BeneathMountains"), { ssr: false });
+const warmWorks = () => { void import("../works/BeneathMountains").then(module=>module.preloadMountains()).catch(()=>{}); };
 const warmRoom = (urgent = false) => {
   void import("../room/ImpossibleRoom").catch(()=>{});
   void warmRoomAssets(urgent);
@@ -45,6 +45,7 @@ export function LandingScene() {
   const selectedRef = useRef<CategoryId | null>(null);
   const aboutReturnFocusRef = useRef(false);
   const contactReturnFocusRef = useRef(false);
+  const worksReturnFocusRef = useRef(false);
   const reduceMotion = useSyncExternalStore(subscribeMotion, getMotion, getServerMotion);
   const [manualPause, setManualPause] = useState(false);
   const [aboutReturning, setAboutReturning] = useState(false);
@@ -91,7 +92,7 @@ export function LandingScene() {
       if(rootRef.current)rootRef.current.dataset.entryClickAt=String(performance.now());
       history.pushState({ ...history.state, impossibleRoom: true }, "", "#about");
     }
-    if(id==="works"){warmWorks();history.pushState({...history.state,worksNotebook:true},"","#works");}
+    if(id==="works"){warmWorks();history.pushState({...history.state,worksMountain:true},"","#works");}
     if (id === "contact") {
       warmContact();
       history.pushState({ ...history.state, contactPage: true }, "", "#contact");
@@ -111,6 +112,7 @@ export function LandingScene() {
     if (previous === "contact" && location.hash === "#contact") history.replaceState(history.state, "", location.pathname + location.search);
     aboutReturnFocusRef.current = previous === "about";
     contactReturnFocusRef.current = previous === "contact";
+    worksReturnFocusRef.current = previous === "works";
     navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.removeAttribute("data-selected");
     setJourney(null);
     setAboutReturning(false);
@@ -160,6 +162,12 @@ export function LandingScene() {
     directAbout(); window.addEventListener("popstate", directAbout); window.addEventListener("hashchange", directAbout);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("popstate", directAbout); window.removeEventListener("hashchange", directAbout); };
   }, []);
+
+  useEffect(() => {
+    if (journey || !worksReturnFocusRef.current) return;
+    worksReturnFocusRef.current = false;
+    navRef.current?.querySelector<HTMLButtonElement>('[data-category="works"]')?.focus({ preventScroll: true });
+  }, [journey]);
 
   useEffect(() => {
     if (journey || !contactReturnFocusRef.current) return;
@@ -226,7 +234,7 @@ export function LandingScene() {
         </div>
         <span className="destination-signature">ADITI JHA · A PERSONAL UNIVERSE</span>
       </section>}
-      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. The Impossible Room. Escape returns to the mountains." : journey.id === "contact" ? "Contact Me. Let’s talk. Escape returns to the mountains." : journey.id==="works"?"My Works. The graph-paper notebook. Escape returns to the mountains.":`${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
+      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. The Impossible Room. Escape returns to the mountains." : journey.id === "contact" ? "Contact Me. Let’s talk. Escape returns to the mountains." : journey.id==="works"?"My Works. Beneath the Mountains. Escape returns to the mountains.":`${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
     </main>
   );
 }

@@ -12,8 +12,13 @@ export type ProjectBlock =
   | {type:"diagram";title:string;nodes:readonly {id:string;label:string;x:number;y:number}[];edges:readonly {from:string;to:string;label?:string}[]};
 export type ProjectContent = string | readonly ProjectBlock[];
 export interface Project {
-  id:string;slug:string;title:string;description?:string;category?:ProjectCategory;year?:number; placeholder?:boolean;
+  id:string;slug:string;title:string;description?:string;summary?:string;category?:ProjectCategory;year?:number; placeholder?:boolean;
   technologies?:readonly string[];
+  /** Optional local close-up illustration for this project’s chamber. */
+  chamberArtwork?:string;
+  /** Optional art-directed position in the geological section (1800 × 1125 units). */
+  chamber?: { x:number; y:number; width?:number; height?:number };
+  question?:ProjectContent;methodology?:ProjectContent;evaluation?:ProjectContent;reflection?:ProjectContent;futureImprovements?:ProjectContent;
   problem?:ProjectContent;motivation?:ProjectContent;theory?:ProjectContent;
   approach?:ProjectContent;derivations?:ProjectContent;algorithms?:ProjectContent;
   implementation?:ProjectContent;datasets?:ProjectContent;metrics?:ProjectContent;references?:ProjectContent;
@@ -29,4 +34,4 @@ export const TEMPORARY_PROJECTS: readonly Project[] = [
   { id: "project-2", slug: "project-2", title: "Project 2", placeholder: true },
 ];
 
-export const NOTEBOOK_PROJECTS = PUBLISHED_PROJECTS.length ? PUBLISHED_PROJECTS : TEMPORARY_PROJECTS;
+export const WORKS_PROJECTS = PUBLISHED_PROJECTS.length ? PUBLISHED_PROJECTS : TEMPORARY_PROJECTS;
