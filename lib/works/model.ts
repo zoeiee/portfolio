@@ -1,7 +1,7 @@
 import { WORKS_PROJECTS, type Project, type ProjectContent } from "../../data/projects.ts";
 
 export const SECTION = { width: 1800, height: 1125, entryMs: 2240, travelMs: 1380, depthMs: 620, exitMs: 420 } as const;
-export const GEOLOGY_ART = "/images/works/beneath-mountains.webp";
+export const GEOLOGY_ART = "/images/works/beneath-mountains-night.webp";
 export const LAYER_IDS = ["overview", "question", "foundations", "method", "implementation", "results", "reflection"] as const;
 export type LayerId = typeof LAYER_IDS[number];
 export type WorksRoute = { project: Project | null; layer: LayerId };

@@ -10,7 +10,7 @@ import "./mountains.css";
 
 const chambers = placeChambers(WORKS_PROJECTS), height = sectionHeight(chambers);
 let prepared:Promise<void>|undefined;
-const detailSources=["/images/works/chamber-1.webp","/images/works/chamber-2.webp"];
+const detailSources=["/images/works/chamber-hearth.webp","/images/works/chamber-lantern.webp"];
 const detailFor=(project:WorksRoute["project"])=>project?.chamberArtwork?.startsWith("/")&&!project.chamberArtwork.startsWith("//")?project.chamberArtwork:detailSources[Math.max(0,chambers.findIndex(item=>item.project.id===project?.id))%2];
 export function preloadMountains() {
   if (!prepared) {
@@ -218,7 +218,7 @@ export default function BeneathMountains({origin,reduced,direct=false,onArrive,o
         </div>
       </div>
     </div>
-    {detailProject&&<div className="chamber-detail" data-active={phase==="open"&&Boolean(route.project)&&(!travelling||travelKind==="layer")||undefined} aria-hidden="true">
+    {detailProject&&<div className="chamber-detail" data-variant={Math.max(0,chambers.findIndex(item=>item.project.id===detailProject.id))%2} data-active={phase==="open"&&Boolean(route.project)&&(!travelling||travelKind==="layer")||undefined} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={detailFor(detailProject)} width="1600" height="1000" alt="" decoding="async"/>
     </div>}
