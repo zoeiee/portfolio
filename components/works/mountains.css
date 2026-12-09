@@ -10,7 +10,7 @@
 .geology-world button:disabled { cursor:default; }
 .geology-world :is(button,a,[tabindex="0"]):focus-visible { outline:1.5px dashed currentColor;outline-offset:7px;border-radius:0; }
 .geology-world a { color:inherit;text-underline-offset:5px; }
-.geology-viewport { position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y pinch-zoom;background:#091d2b; }
+.geology-viewport { position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y pinch-zoom;background:var(--world-shadow-tone); }
 .geology-viewport::-webkit-scrollbar { display:none; }
 .geology-viewport[data-locked] { overflow:hidden; }
 .geology-world[data-phase="preparing"] .geology-viewport { opacity:0; }

@@ -5,11 +5,13 @@
   --ivory: #e9eced;
   --muted: #acbbc9;
   --night: #0c1927;
-  /* Shared non-destructive paint treatment; the camera reuses these layers. */
-  --surface-paint-filter: brightness(1.04) saturate(1.12) contrast(0.98);
-  --surface-vignette-opacity: 0.72;
-  --surface-shade-opacity: 0.70;
-  --mineral-paint-filter: brightness(1.10) contrast(0.98) saturate(1.025);
+  /* Shared evening tones: open shadows, quiet blues and retained paint detail. */
+  --world-shadow-tone: #1a2b42;
+  --surface-paint-filter: saturate(0.88) contrast(0.88) brightness(1.06);
+  --sky-paint-filter: saturate(0.82) contrast(0.89) brightness(1.04);
+  --surface-vignette-opacity: 0.32;
+  --surface-shade-opacity: 0.30;
+  --mineral-paint-filter: saturate(0.92) contrast(0.90) brightness(1.10);
   --label-glow-alpha: 0.612;
   --label-halo-alpha: 0.306;
   font-family: "Helvetica Neue", Arial, sans-serif;
@@ -40,7 +42,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .scene-content { transition: opacity 1.2s ease; }
 .landing-scene[data-journey="active"] .scene-content { opacity: 0; }
 .landscape { z-index: -1; overflow: hidden; pointer-events: none; }
-.sky-foundation { position: absolute; inset: 0; background: linear-gradient(180deg, #0b1926 0%, #112231 70%, #0c1927 100%); }
+.sky-foundation { position: absolute; inset: 0; background: linear-gradient(180deg, #1a2b42 0%, #233b52 70%, #223950 100%); }
 .mountain-photograph {
   position: absolute; max-width: none; width: var(--photo-width); height: var(--photo-height);
   left: var(--photo-left); top: var(--photo-top); display: block; object-fit: fill;
@@ -54,6 +56,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .painted-sky-motion {
   position: absolute; inset: 0 -40px -10px; background-size: max(calc(100vw + 80px), 220svh) auto;
   background-position: 52% 0%; background-repeat: no-repeat;
+  filter: var(--sky-paint-filter);
   transform: translate3d(var(--sky-drift-x, 0px), var(--sky-drift-y, 0px), 0);
   will-change: transform;
 }
@@ -69,7 +72,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   transform: translate3d(var(--cloud-drift-x, 0px), var(--cloud-drift-y, 0px), 0);
   will-change: transform;
 }
-.cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #07152638 0%, transparent 45%, transparent 78%, #02081121 100%); }
+.cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #14283c14 0%, transparent 45%, transparent 78%, #1426380c 100%); }
 .photographic-moon {
   position: absolute; width: 40px; height: 40px; left: var(--moon-x); top: var(--moon-y); transform: translate(-50%, -50%);
   background-size: calc(var(--photo-width) * var(--moon-texture-scale)) calc(var(--photo-height) * var(--moon-texture-scale));
