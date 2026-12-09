@@ -1,0 +1,84 @@
+@font-face {
+  font-family: "Contact Notes";
+  src: url('/fonts/notebook/nothing-you-could-do.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+.landing-scene[data-contact-open] > .scene-content { opacity: 1; }
+.contact-page {
+  position: fixed; inset: 0; z-index: 26; overflow: auto; overscroll-behavior: contain;
+  color: #182d40; background: #e9e6dd; color-scheme: light; outline: none;
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+.contact-sheet { position: relative; min-height: 100dvh; overflow: hidden; }
+.contact-page ::selection { background: #afbfc3; color: #182d40; }
+.contact-page a { color: inherit; text-decoration: none; }
+.contact-page :is(a,button):focus-visible { outline: 1.5px dashed #344b60; outline-offset: 6px; border-radius: 0; }
+.contact-back {
+  position: absolute; top: max(34px,env(safe-area-inset-top)); left: 4.7vw;
+  z-index: 2; padding: 8px 0; min-height: 44px; font-size: 17px; line-height: 1.6;
+}
+.contact-back:hover { text-decoration: underline; text-underline-offset: 5px; }
+.contact-content { position: relative; z-index: 2; width: fit-content; margin: clamp(126px,18dvh,210px) 0 calc(40dvh + 60px) 18.5vw; }
+.contact-content h2 {
+  margin: 0 0 25px; font: 400 clamp(52px,5.2vw,82px)/1.12 "Iowan Old Style","Palatino Linotype",Georgia,serif;
+  letter-spacing: -.035em; outline: none;
+}
+.contact-content ol { padding: 0; margin: 0; list-style: none; }
+.contact-content li { display: flex; align-items: baseline; min-height: 57px; gap: 17px; }
+.contact-number { color: #6d7a7c; font: 16px/1 "Contact Notes",cursive; width: 28px; flex-shrink: 0; }
+.contact-content li:nth-child(2) .contact-number { transform: translateX(2px); }
+.contact-content li a { font-size: clamp(25px,2.2vw,32px); line-height: 1.65; text-decoration-thickness: 1px; text-underline-offset: 7px; }
+.contact-content li a:hover { text-decoration: underline; color: #344b60; }
+.contact-link-arrow { display: inline-block; font-size: .72em; margin-left: 8px; vertical-align: .08em; transition: transform 150ms ease; }
+.contact-content li a:hover .contact-link-arrow { transform: translate(2px,-2px); }
+.contact-copy { border: 0; background: none; padding: 10px 5px; min-height: 44px; min-width: 44px; margin-left: 5px; font: 13px/1.4 "Iowan Old Style",Georgia,serif; color: #52636e; text-decoration: underline; text-decoration-color: #778c974f; text-underline-offset: 4px; }
+.contact-copy:hover { color: #a35946; text-decoration-color: currentColor; }
+.contact-copy-feedback { display: block; height: 25px; max-width: 300px; padding-left: 45px; font: 12px/1.5 "Helvetica Neue",Arial,sans-serif; color: #4b626d; }
+.contact-copy-feedback span { user-select: all; }
+.contact-annotation {
+  position: absolute; left: calc(100% + 94px); top: 114px; width: 160px;
+  font: 19px/1.4 "Contact Notes",cursive; color: #a35946; white-space: nowrap; pointer-events: none;
+}
+.contact-annotation svg { display: block; margin-left: -21px; margin-top: 5px; transform: rotate(4deg); }
+.contact-mountains { position: absolute; z-index: 1; inset: auto 0 0; height: 39dvh; min-height: 270px; pointer-events: none; }
+.contact-mountains svg { width: 100%; height: 100%; display: block; }
+.contact-signature { position: absolute; z-index: 2; inset: auto 4.7vw max(24px,env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; line-height: 1.5; color: #344b60; }
+.contact-signature span:first-child { font-size: 19px; }
+@media (min-width:1800px) {
+  .contact-content { margin-left: 20vw; }
+  .contact-annotation { left: calc(100% + 125px); top: 125px; }
+}
+@media (max-width:900px) {
+  .contact-back { left: 6vw; }
+  .contact-content { margin-left: 16vw; margin-top: clamp(126px,19dvh,190px); }
+  .contact-annotation { left: calc(100% + 43px); width: 140px; font-size: 17px; }
+  .contact-mountains { height: 34dvh; }
+  .contact-signature { left: 6vw; right: 6vw; }
+}
+@media (max-width:600px) {
+  .contact-sheet { min-height: max(100dvh,700px); }
+  .contact-back { left: 7vw; top: max(22px,env(safe-area-inset-top)); font-size: 16px; }
+  .contact-content { margin: 140px 0 320px 12vw; }
+  .contact-content h2 { font-size: 54px; margin-bottom: 25px; }
+  .contact-content li { gap: 10px; min-height: 56px; }
+  .contact-content li a { font-size: 27px; }
+  .contact-number { width: 27px; font-size: 14px; }
+  .contact-copy { padding-inline: 4px; margin-left: 4px; }
+  .contact-copy-feedback { padding-left: 37px; max-width: 280px; }
+  .contact-annotation { left: 130px; top: 236px; font-size: 16px; }
+  .contact-annotation svg { width: 85px; height: 58px; margin-left: -50px; margin-top: -9px; transform: rotate(-16deg); }
+  .contact-mountains { height: 30dvh; min-height: 245px; overflow: hidden; }
+  .contact-mountains svg { width: 930px; max-width: none; margin-left: calc(55% - 585px); }
+  .contact-signature { left: 7vw; right: 7vw; font-size: 14px; bottom: max(24px,env(safe-area-inset-bottom)); }
+  .contact-signature span:first-child { font-size: 17px; }
+}
+@media (max-height:650px) and (min-width:601px) {
+  .contact-content { margin-top: 102px; margin-left: 14vw; margin-bottom: 250px; }
+  .contact-content h2 { font-size: 52px; margin-bottom: 13px; }
+  .contact-content li { min-height: 48px; }
+  .contact-content li a { font-size: 25px; }
+  .contact-mountains { min-height: 230px; }
+  .contact-sheet { min-height: 650px; }
+}
+@media(prefers-reduced-motion:reduce) { .contact-link-arrow { transition: none; } }
