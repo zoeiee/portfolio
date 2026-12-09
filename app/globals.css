@@ -64,7 +64,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   transform: translate3d(var(--cloud-drift-x, 0px), var(--cloud-drift-y, 0px), 0);
   will-change: transform;
 }
-.cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #07152638, transparent 45%, transparent 78%, #02081121); }
+.cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #07152638 0%, transparent 45%, transparent 78%, #02081121 100%); }
 .photographic-moon {
   position: absolute; width: 40px; height: 40px; left: var(--moon-x); top: var(--moon-y); transform: translate(-50%, -50%);
   background-size: calc(var(--photo-width) * var(--moon-texture-scale)) calc(var(--photo-height) * var(--moon-texture-scale));
@@ -76,7 +76,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   transform: translate(-50%, -50%); background: radial-gradient(circle, #cedeee40, #b9c8d215 14%, transparent 67%); border-radius: 50%;
 }
 .scene-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 37%, transparent 25%, #02091430 78%, #02070d55 115%); }
-.landscape-shade { position: absolute; inset: 0; background: linear-gradient(180deg, #030b111c, transparent 18%, transparent 83%, #01040985); }
+.landscape-shade { position: absolute; inset: 0; background: linear-gradient(180deg, #030b111c 0%, transparent 18%, transparent 83%, #01040985 100%); }
 .starfield-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
 .scene-header { position: absolute; inset: 40px 48px auto; display: flex; justify-content: flex-end; align-items: center; z-index: 4; }

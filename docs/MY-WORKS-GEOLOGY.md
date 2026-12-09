@@ -1,6 +1,6 @@
 # My Works — Beneath the Mountains
 
-The former notebook and furnished whiteboards have been removed from the application. `components/works/BeneathMountains.tsx` now coordinates one continuous geological illustration, a composited mountain-slice entrance, a camera into each cavity and spatial project layers. About Me, Contact Me, the homepage artwork and the sky engine are unchanged.
+The former notebook and furnished whiteboards have been removed from the application. `components/works/BeneathMountains.tsx` now coordinates one continuous geological illustration, a shared surface-to-underground camera entrance, a camera into each cavity and spatial project layers. About Me, Contact Me, the homepage artwork and the sky engine are unchanged.
 
 ## Adding actual work
 
@@ -23,18 +23,11 @@ Map panning uses native scrolling. On mobile the first chamber is framed initial
 - `/#works/project-1/foundations`: a deeper layer.
 - Escape returns one level; the upper-left control does the same. A separate home link remains available inside a chamber.
 - Browser Back/Forward and refreshed deep links restore the corresponding view. Moving between depths replaces that depth's history entry, preserving a reliable parent route.
-- The entrance approaches the existing homepage landscape, then separates two clipped exterior slices while the cutaway expands beneath them. It uses cached source imagery, opacity, transforms and a restrained mask; there is no new animation dependency or rendering engine.
+- The entrance starts from the actual homepage landscape, pulls back and dips downward over one coordinated camera timeline. The exact homepage artwork remains the surface of the geological world. Returning restores the original framing.
 - Chamber travel transforms the same image and its geometric coordinate system. Only one content layer is readable at a time. Reduced motion skips camera travel; hidden documents pause the brief entrance. Settled views have no continuous animation loop.
 
-## Artwork
+## Artwork and continuous scene
 
-`public/images/works/beneath-mountains-night.webp` is the optimized local plate. It was generated with the built-in imagegen tool from the user's supplied visual directions, then optimized with Sharp. The block cutaway guided the cavities, the antique engraving guided mineral colour and linework, the cavern reference guided rock surfaces and depth, the twilight reference guided the sky, and the schematic growth reference informed the expandable model. The illustration is metaphorical, not a geological survey or a technical result.
+The current scene uses the exact homepage landscape above a transparent, underground-only geological plate. Both chamber interiors are present in their map entrances before the camera approaches them. The camera and curved foreground entrance masks reveal the same artwork continuously, without a full-screen background replacement.
 
-The artwork prompts and provenance are recorded in `assets/works/ART-DIRECTION.md`. Original generated outputs remain in Codex's generated-images folder. No user reference was copied into the application as a wallpaper.
-
-Two separately resolved close-up assets (`chamber-hearth.webp`, `chamber-lantern.webp`) preserve the quality of rock drawing inside each cavity. They are predecoded with the overview and blend in only after the camera reaches that cavity. The surrounding map still provides the continuous entry/return movement. Depth changes move the close-up subtly as well as the coordinate-based camera. Future projects may supply their own local `chamberArtwork`; content layout and depth selection remain data-driven.
-
-
-## Current colour and lighting direction
-
-The active artwork follows the warm/cool correction: a deep-blue, moonlit exterior with atmospheric mountain layers; locally amber-lit, smoky stone interiors. The first chamber has a recessed ember hearth, while the second has a candlelit rock niche. The implementation keeps all routes, camera geometry, timings, content and responsive panning unchanged. Muted ivory lettering replaces the former dark ink so information stays readable on the painted stone. There is no whole-image colour filter, CSS spotlight or added rendering loop. See [the current art-direction record](../assets/works/WARM-COOL-ART-DIRECTION.md) and [exact built-in imagegen prompts](../assets/works/WARM-COOL-PROMPTS.json).
+See [the continuous-world architecture and saved asset list](../assets/works/CONTINUOUS-WORLD.md), [exact asset prompts](../assets/works/CONTINUITY-PROMPTS.json), and [shared non-destructive colour management](MOUNTAIN-COLOUR.md).
