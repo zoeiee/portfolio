@@ -5,6 +5,11 @@
   --ivory: #e9eced;
   --muted: #acbbc9;
   --night: #0c1927;
+  /* Shared non-destructive paint treatment; the camera reuses these layers. */
+  --surface-paint-filter: brightness(1.04) saturate(1.12) contrast(0.98);
+  --surface-vignette-opacity: 0.72;
+  --surface-shade-opacity: 0.70;
+  --mineral-paint-filter: brightness(1.10) contrast(0.98) saturate(1.025);
   --label-glow-alpha: 0.612;
   --label-halo-alpha: 0.306;
   font-family: "Helvetica Neue", Arial, sans-serif;
@@ -39,7 +44,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .mountain-photograph {
   position: absolute; max-width: none; width: var(--photo-width); height: var(--photo-height);
   left: var(--photo-left); top: var(--photo-top); display: block; object-fit: fill;
-  filter: brightness(0.95) saturate(0.96);
+  filter: var(--surface-paint-filter);
   mask-image: linear-gradient(to bottom, transparent 0%, transparent 25%, #000 43%, #000 100%);
 }
 .photographic-stars {
@@ -60,7 +65,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 }
 .painted-clouds-motion {
   position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat;
-  filter: brightness(0.95) saturate(0.96);
+  filter: var(--surface-paint-filter);
   transform: translate3d(var(--cloud-drift-x, 0px), var(--cloud-drift-y, 0px), 0);
   will-change: transform;
 }
@@ -75,8 +80,8 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   position: absolute; left: var(--moon-x); top: var(--moon-y); width: 65px; height: 65px;
   transform: translate(-50%, -50%); background: radial-gradient(circle, #cedeee40, #b9c8d215 14%, transparent 67%); border-radius: 50%;
 }
-.scene-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 37%, transparent 25%, #02091430 78%, #02070d55 115%); }
-.landscape-shade { position: absolute; inset: 0; background: linear-gradient(180deg, #030b111c 0%, transparent 18%, transparent 83%, #01040985 100%); }
+.scene-vignette { opacity: var(--surface-vignette-opacity); position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 37%, transparent 25%, #02091430 78%, #02070d55 115%); }
+.landscape-shade { opacity: var(--surface-shade-opacity); position: absolute; inset: 0; background: linear-gradient(180deg, #030b111c 0%, transparent 18%, transparent 83%, #01040985 100%); }
 .starfield-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
 .scene-header { position: absolute; inset: 40px 48px auto; display: flex; justify-content: flex-end; align-items: center; z-index: 4; }
