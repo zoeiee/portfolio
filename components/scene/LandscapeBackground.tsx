@@ -1,6 +1,5 @@
 import { SCENE } from "@/lib/scene-config";
 import type { CSSProperties } from "react";
-import { AuroraSky } from "./AuroraSky";
 
 export function LandscapeBackground() {
   return (
@@ -16,7 +15,6 @@ export function LandscapeBackground() {
       <div className="photographic-stars" style={{ opacity: SCENE.atmosphere.photographicStarOpacity }}>
         <div className="painted-sky-motion" style={{ backgroundImage: `url(${SCENE.starPhotograph})` }} />
       </div>
-      <AuroraSky />
       <div className="cloud-atmosphere" style={{ opacity: SCENE.atmosphere.cloudDensity }} />
       <div className="photographic-moon" style={{ backgroundImage: `url(${SCENE.photograph})`, "--moon-texture-scale": SCENE.moon.textureScale } as CSSProperties} />
       <div className="moon-halo" style={{ opacity: SCENE.moon.haloOpacity }} />

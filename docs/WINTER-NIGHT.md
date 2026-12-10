@@ -1,4 +1,4 @@
-# Winter-night art direction and living aurora
+# Winter-night palette and mountain artwork
 
 Checkpoint: `checkpoint/before-dreamy-aurora-20261210` preserves the last committed design.
 
@@ -18,15 +18,13 @@ Reproduce the derived colours with `node --experimental-strip-types scripts/prep
 
 The star photograph contributes luminance through screen blending over the indigo/royal-blue foundation. Clouds use the new local lilac/pearl paint. Typography and moon placement are unchanged. Underground images, filters and amber practical lights retain their existing settings.
 
-## Atmospheric motion — upper sky and corrected compositing
+## Painted sky and shared surface
 
-The current aurora implementation and its defect reproduction are documented in [AURORA-COMPOSITING.md](AURORA-COMPOSITING.md). The latest placement requirement supersedes the earlier horizon treatment: elongated, irregular lights remain primarily in the upper quarter, clear of the measured title area, with visible organic change over six seconds.
+Aurora has been removed completely at the user's request. The approved night palette, mountain artwork, stars, moon, clouds, typography and layout are preserved. The original painted sky/cloud movement and timestamp-based shooting-star interactions continue.
 
-The canvas and shader now use a consistent premultiplied-alpha contract, continuous transparency and the requested background layer order. My Works and the About entrance snapshot share this same treatment and phase. The fallback samples the same noise and geometry. The existing timestamp-based shooting-star engine, image assets, palette, typography, navigation geometry and cave interiors are preserved.
+My Works uses the exact homepage paint definitions, opacity and filters. Its extended sky and shadows retain the original viewport's gradient dimensions even when computed CSS omits implicit stop positions. See [MOUNTAIN-COLOUR.md](MOUNTAIN-COLOUR.md) for the continuity correction and verification.
 
-## Verification
-
-Chrome and WebKit desktop/mobile runs are observed over thirty seconds. Separate capture-free timing records, raw RGB/alpha reproductions, animation-phase and DPR checks, exact foreground pixel comparisons and navigation checks are saved locally under the ignored `qa/aurora-compositing` directory. The colour-study assets and original image-edit prompt below belong to the earlier palette treatment; they were not regenerated or changed by this correction.
+The saved colour-study assets below are unchanged; no new illustration or palette pass was made for the aurora removal.
 
 ## Exact colour-study prompt
 

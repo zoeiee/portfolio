@@ -37,17 +37,20 @@ export class WorldCamera {
     copy.classList.add("world-home-content");copy.style.opacity="1";copy.style.transition="none";
     copy.inert=true;copy.setAttribute("aria-hidden","true");
     copy.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
-    const computed=getComputedStyle(scene);
-    for(const property of computed)if(property.startsWith("--"))copy.style.setProperty(property,computed.getPropertyValue(property));
+    // Freeze runtime geometry; keep appearance inherited from the homepage so
+    // the surface never retains a separately copied or stale theme.
+    for(const property of scene.style)if(property.startsWith("--"))copy.style.setProperty(property,scene.style.getPropertyValue(property));
     const size=source.getBoundingClientRect();
     // Extend the original atmospheric layers outside the old viewport. Their
     // original gradient dimensions/texture origin stay fixed, avoiding a
     // rectangular screenshot edge when the camera sees more of the world.
-    for(const selector of [".sky-foundation",".cloud-atmosphere",".landscape-shade"]){
+    for(const [selector,paint,end]of [[".sky-foundation","--surface-sky-paint","--surface-sky-end"],[".cloud-atmosphere","--surface-haze-paint","--surface-haze-end"],[".landscape-shade","--surface-shadow-paint","--surface-shadow-end"]]){
       const layer=copy.querySelector<HTMLElement>(selector)!;
-      const original=source.querySelector<HTMLElement>(selector)!;
-      const paint=getComputedStyle(original).backgroundImage.replace(/(-?[\d.]+)%/g,(_,percent)=>`${Number(percent)*size.height/100}px`);
-      Object.assign(layer.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",background:paint});
+      // Preserve the original paint tile and alpha stops exactly. The second
+      // layer continues only its final colour below the original viewport.
+      Object.assign(layer.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",
+        backgroundImage:`var(${paint}),linear-gradient(transparent ${size.height}px,var(${end}) ${size.height}px)`,
+        backgroundSize:`${size.width}px ${size.height}px,100% 100%`,backgroundPosition:"3000px 0px,0px 0px",backgroundRepeat:"repeat-x,no-repeat"});
     }
     const sky=copy.querySelector<HTMLElement>(".photographic-stars")!,skyPaint=copy.querySelector<HTMLElement>(".painted-sky-motion")!;
     Object.assign(sky.style,{left:"-3000px",right:"-3000px",clipPath:"none"});
@@ -63,9 +66,10 @@ export class WorldCamera {
     const box=surfacePanoramaRect({left:parseFloat(photoStyle.left),top:parseFloat(photoStyle.top),width:parseFloat(photoStyle.width),height:parseFloat(photoStyle.height)});
     Object.assign(panorama.style,{width:`${box.width}px`,height:`${box.height}px`,left:`${box.left}px`,top:`${box.top}px`,zIndex:"5",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});
     photograph.before(panorama);
-    const aurora=copy.querySelector<HTMLElement>(".aurora-sky");if(aurora)Object.assign(aurora.style,{left:`${box.left}px`,width:`${box.width}px`,height:`${size.height}px`,right:"auto",bottom:"auto"});
     const vignette=copy.querySelector<HTMLElement>(".scene-vignette")!;
-    Object.assign(vignette.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",maskImage:"none",background:`radial-gradient(ellipse ${size.width*Math.SQRT1_2}px ${size.height*.63*Math.SQRT2}px at ${3000+size.width*.5}px ${size.height*.37}px,transparent 25%,#09091930 78%,#08081755 115%)`});
+    Object.assign(vignette.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",maskImage:"none"});
+    vignette.style.setProperty("--surface-vignette-size",`${size.width*Math.SQRT1_2}px ${size.height*.63*Math.SQRT2}px`);
+    vignette.style.setProperty("--surface-vignette-origin",`${3000+size.width*.5}px ${size.height*.37}px`);
     Object.assign(this.surface.style,{left:`${-home.x/home.scale}px`,top:`${-home.y/home.scale}px`,width:`${size.width}px`,height:`${size.height}px`,transform:`scale(${1/home.scale})`});
     this.surface.replaceChildren(copy);syncSkyMotion(source,copy);
     // Reuse the frozen original star frame as well as the exact photo/layers.

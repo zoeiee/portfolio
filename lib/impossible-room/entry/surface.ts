@@ -1,4 +1,3 @@
-import { paintAurora } from "../../aurora/renderer";
 import { SCENE } from "../../scene-config.ts";
 import { decodedImage } from "../preload.ts";
 
@@ -46,8 +45,6 @@ export async function preparePaintedSurface(scene:HTMLElement,width:number,heigh
   const merge=(alpha=1,blend:GlobalCompositeOperation="source-over")=>{ctx.globalCompositeOperation=blend;ctx.globalAlpha=alpha;ctx.drawImage(layer,0,0,width,height);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";};
   const image=(r:DOMRect,selector=".mountain-photograph")=>{if("filter"in paint)paint.filter=style(selector).filter;paint.drawImage(photo,r.x,r.y,r.width,r.height);if("filter"in paint)paint.filter="none";};
   let mask:CanvasGradient;
-  const aurora=scene.querySelector<HTMLElement>(":scope > .scene-content .aurora-sky");
-  if(aurora)paintAurora(aurora,ctx,aurora.getBoundingClientRect());
   reset();const skyRect=rect(".painted-sky-motion"),skyStyle=style(".painted-sky-motion");
   const skyWidth=parseFloat(skyStyle.backgroundSize),skyHeight=skyWidth*sky.naturalHeight/sky.naturalWidth;
   const position=skyStyle.backgroundPosition.split(" ");const sx=skyRect.x+(skyRect.width-skyWidth)*parseFloat(position[0])/100,sy=skyRect.y+(skyRect.height-skyHeight)*parseFloat(position[1])/100;
