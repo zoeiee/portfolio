@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AuroraClock,auroraSize,horizonComposition } from "./aurora/model.ts";
+import { AuroraClock,auroraSize,upperSkyComposition } from "./aurora/model.ts";
 import { fallbackLight } from "./aurora/fallback.ts";
 
 test("aurora phase survives pause, hidden time and view changes without a jump",()=>{
@@ -25,30 +25,30 @@ test("aurora targets preserve aspect and bound GPU allocation at every viewport"
   }
 });
 
-test("horizon light stays below the title, restrained and alive in the fallback",()=>{
-  let energy=0,change=0,maxChange=0,lit=0;
+test("upper aurora remains continuous, restrained, and visibly evolves within six seconds",()=>{
+  let energy=0,change=0,maxChange=0,lit=0,topEnergy=0;
   for(let y=0;y<=100;y++)for(let x=0;x<=100;x++){
-    const first=fallbackLight(x/100,y/100,18),later=fallbackLight(x/100,y/100,38);
+    const first=fallbackLight(x/100,y/100,18),later=fallbackLight(x/100,y/100,24);
     assert(first.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
-    assert(first[3]<=.38);
-    if(y/100<=.555)assert.equal(first[3],0,"the title and upper sky remain completely clear");
-    energy+=first[3];change+=Math.abs(first[3]-later[3]);
-    maxChange=Math.max(maxChange,Math.abs(first[3]-later[3]));
-    if(first[3]>.03)lit++;
+    if(y/100>=.285)assert.deepEqual(first,[0,0,0,0],"no aurora light can reach the title, clouds or mountains");
+    energy+=first[3];if(y/100<=.25)topEnergy+=first[3];change+=Math.abs(first[3]-later[3]);
+    maxChange=Math.max(maxChange,Math.abs(first[3]-later[3]));if(first[3]>.03)lit++;
     assert.deepEqual(first,fallbackLight(x/100,y/100,18));
   }
-  assert(energy>1);assert(lit/10201<.18,"the light must occupy a small part of the sky");
-  assert(maxChange>.002&&change>energy*.01,"localized light gently evolves over twenty seconds");
+  assert(energy>1&&topEnergy/energy>.98);assert(lit/10201<.22);
+  assert(maxChange>.02&&change>energy*.04,"light deforms visibly within the requested short interval");
 });
 
-test("horizon composition respects the actual responsive subtitle clearance",()=>{
-  for(const [width,height,bottom]of [[1440,900,.51],[390,844,.45],[844,480,.50],[1920,1080,.47]]){
-    const composition=horizonComposition(width,height,bottom);
-    assert(composition.clear>bottom);
-    for(const pool of composition.pools){
-      assert(pool.base>composition.clear&&pool.base<.85);
-      assert(pool.height<=.245&&pool.width<=.12);
-      for(const time of [0,18,90,1800])assert.equal(fallbackLight(pool.x,bottom,time,composition)[3],0);
+test("upper aurora softly clears the actual title at every responsive size",()=>{
+  for(const [width,height,top]of [[1440,900,.335],[390,844,.315],[844,480,.27],[1920,1080,.32]]){
+    const composition=upperSkyComposition(width,height,top);
+    assert(composition.fadeStart<composition.fadeEnd&&composition.fadeEnd<top);
+    assert(composition.fadeStart<=.225&&composition.fadeEnd<=.285);
+    for(const time of [0,18,90,1800])for(let x=0;x<=1;x+=.05){
+      assert.deepEqual(fallbackLight(x,top,time,composition),[0,0,0,0]);
+      const inside=fallbackLight(x,composition.fadeEnd-.0001,time,composition)[3];
+      const outside=fallbackLight(x,composition.fadeEnd+.0001,time,composition)[3];
+      assert(Math.abs(inside-outside)<.0001,"the zone ends at zero with continuous falloff");
     }
   }
 });

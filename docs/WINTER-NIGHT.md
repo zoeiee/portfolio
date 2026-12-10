@@ -18,23 +18,15 @@ Reproduce the derived colours with `node --experimental-strip-types scripts/prep
 
 The star photograph contributes luminance through screen blending over the indigo/royal-blue foundation. Clouds use the new local lilac/pearl paint. Typography and moon placement are unchanged. Underground images, filters and amber practical lights retain their existing settings.
 
-## Atmospheric motion — restrained horizon correction
+## Atmospheric motion — upper sky and corrected compositing
 
-`checkpoint/before-horizon-aurora-20261210` preserves the rejected large aurora. The single supplied dark-sky reference now governs this effect: small, distant pale green/cyan columns and blue-white diffusion near the horizon, with dark open sky above. Mountain pigments, typography, moon, star count, navigation placement and cave art are unchanged by this correction.
+The current aurora implementation and its defect reproduction are documented in [AURORA-COMPOSITING.md](AURORA-COMPOSITING.md). The latest placement requirement supersedes the earlier horizon treatment: elongated, irregular lights remain primarily in the upper quarter, clear of the measured title area, with visible organic change over six seconds.
 
-The previous warped emission sheets are removed. Three separate soft light pools are anchored to the existing mountain/cloud horizon, with unequal widths and heights. Slow coherent noise changes their internal luminosity, lean and diffusion. A faint creamy undertone appears only at the base of the smaller middle glow. There are no sweeping full-screen ribbons, purple sheets, contour edges or static aurora images.
-
-The actual subtitle bottom is measured on resize and after fonts load. An additional clearance makes the entire sky through that level transparent in the aurora pass; a soft fade begins below it. The title and subtitle therefore receive zero aurora light. Local light opacity is capped at 0.38. The effect stays inside the existing landscape background, below typography, navigation, moon and foreground stars, and is occluded by the existing clouds and mountain ridge.
-
-The shared visible-time clock, source coordinates, pause/reduced-motion support, adaptive GPU resolution and disposal remain in place. My Works receives the same emitter positions, clearance and phase, sampling a wider window of the same world. The About Me peel captures that same sky once. The animated low-resolution fallback uses the same composition and title protection, including paused resizes.
-
-The prior timestamp-based shooting-star engine, cached stars, curved trails and exact navigation impacts are preserved.
+The canvas and shader now use a consistent premultiplied-alpha contract, continuous transparency and the requested background layer order. My Works and the About entrance snapshot share this same treatment and phase. The fallback samples the same noise and geometry. The existing timestamp-based shooting-star engine, image assets, palette, typography, navigation geometry and cave interiors are preserved.
 
 ## Verification
 
-Actual browser captures at 0, 10, 20 and 30 seconds on desktop and mobile show subtle evolution without light in the title area. GPU pixel checks cover nine responsive viewport sizes, confirming low light coverage, bounded opacity, a clear upper sky, and identical emitter coordinates through the My Works handoff. Navigation, both project chambers, history, other section routes, pause, context-loss fallback and resize checks are also exercised.
-
-Captures, frame timing and browser scripts for this correction are retained locally in the ignored `qa/horizon-aurora` directory. The colour-study assets below belong to the earlier palette treatment and were not regenerated or changed by this correction.
+Chrome and WebKit desktop/mobile runs are observed over thirty seconds. Separate capture-free timing records, raw RGB/alpha reproductions, animation-phase and DPR checks, exact foreground pixel comparisons and navigation checks are saved locally under the ignored `qa/aurora-compositing` directory. The colour-study assets and original image-edit prompt below belong to the earlier palette treatment; they were not regenerated or changed by this correction.
 
 ## Exact colour-study prompt
 

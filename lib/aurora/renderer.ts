@@ -1,7 +1,6 @@
 import { fallbackLight } from "./fallback";
-import { getSceneGeometry } from "../scene-math";
-import { RIDGE } from "../scene-config";
-import { AuroraClock, auroraSize, horizonComposition, type AuroraComposition } from "./model";
+import { AURORA_NOISE } from "./noise";
+import { AuroraClock, auroraSize, upperSkyComposition, type AuroraComposition } from "./model";
 import { auroraFragment, auroraVertex } from "./shaders";
 
 type Domain={x:number;width:number;height:number;referenceWidth:number;referenceHeight:number;composition:AuroraComposition};
@@ -19,15 +18,17 @@ function fallback(canvas:HTMLCanvasElement):Painter {
     const scale=Math.min(1,144/Math.max(d.width,d.height)),width=Math.max(1,Math.round(d.width*scale)),height=Math.max(1,Math.round(d.height*scale));
     if(canvas.width!==width||canvas.height!==height||!pixels){canvas.width=width;canvas.height=height;pixels=ctx.createImageData(width,height);}
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-      const light=fallbackLight((d.x+x/width*d.width)/d.referenceWidth,y/height*d.height/d.referenceHeight,time,d.composition),at=(y*width+x)*4;
-      for(let channel=0;channel<4;channel++)pixels.data[at+channel]=Math.round(Math.max(0,Math.min(1,light[channel]))*255);
+      const light=fallbackLight((d.x+(x+.5)/width*d.width)/d.referenceWidth,(y+.5)/height*d.height/d.referenceHeight,time,d.composition),at=(y*width+x)*4;
+      const alpha=Math.round(Math.max(0,Math.min(1,light[3]))*255);
+      for(let channel=0;channel<3;channel++)pixels.data[at+channel]=alpha?Math.round(Math.max(0,Math.min(1,light[channel]))*255):0;
+      pixels.data[at+3]=alpha;
     }
     ctx.putImageData(pixels,0,0);
   },dispose(){canvas.remove();}};
 }
 function createPainter(host:HTMLElement,onLost:()=>void):Painter {
   let canvas=canvasFor(host);
-  const gl=canvas.getContext("webgl",{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:"low-power"});
+  const gl=canvas.getContext("webgl",{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:"low-power"});
   if(!gl)return fallback(canvas);
   const shaders:WebGLShader[]=[];let program:WebGLProgram|null=null,buffer:WebGLBuffer|null=null;
   try{
@@ -40,19 +41,21 @@ function createPainter(host:HTMLElement,onLost:()=>void):Painter {
     gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     const position=gl.getAttribLocation(program,"position");gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
     const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
-    const pixels=new Uint8Array(256*256*4);let seed=82317;
-    for(let i=0;i<pixels.length;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;pixels[i]=seed>>>24;}
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,AURORA_NOISE);
+    // The shader writes one complete premultiplied frame. Never add emissions
+    // a second time through fixed-function blending or CSS blend modes.
+    gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
     gl.uniform1i(gl.getUniformLocation(program,"u_noise"),0);
-    const time=gl.getUniformLocation(program,"u_time"),window=gl.getUniformLocation(program,"u_window"),clear=gl.getUniformLocation(program,"u_clear");
-    const pools=[0,1,2].map(i=>gl.getUniformLocation(program!,`u_pool${i}`));
+    const time=gl.getUniformLocation(program,"u_time"),window=gl.getUniformLocation(program,"u_window"),zone=gl.getUniformLocation(program,"u_zone"),aspect=gl.getUniformLocation(program,"u_aspect");
     const lost=(event:Event)=>{event.preventDefault();onLost();};canvas.addEventListener("webglcontextlost",lost);
     return {canvas,backend:"webgl",draw(t,d,quality){
       const size=auroraSize(d.width,d.height,quality);
       if(canvas.width!==size.width||canvas.height!==size.height){canvas.width=size.width;canvas.height=size.height;}
-      gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(time,t);gl.uniform1f(clear,d.composition.clear);
-      d.composition.pools.forEach((pool,i)=>gl.uniform4f(pools[i],pool.x,pool.base,pool.width,pool.height));gl.uniform4f(window,d.x/d.referenceWidth,0,d.width/d.referenceWidth,d.height/d.referenceHeight);gl.drawArrays(gl.TRIANGLES,0,3);
+      gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(time,t);
+      gl.uniform2f(zone,d.composition.fadeStart,d.composition.fadeEnd);gl.uniform1f(aspect,d.composition.aspect);
+      gl.uniform4f(window,d.x/d.referenceWidth,0,d.width/d.referenceWidth,d.height/d.referenceHeight);gl.drawArrays(gl.TRIANGLES,0,3);
     },dispose(){canvas.removeEventListener("webglcontextlost",lost);gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program);shaders.forEach(shader=>gl.deleteShader(shader));gl.getExtension("WEBGL_lose_context")?.loseContext();canvas.remove();}};
   }catch{
     if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);shaders.forEach(shader=>gl.deleteShader(shader));
@@ -89,30 +92,24 @@ class AuroraSession {
   }
   private running(){return !document.hidden&&!this.reduced.matches&&this.root.dataset.motion!=="paused"&&(!this.root.dataset.journey||Boolean(this.root.dataset.worksOpen));}
   private composition(){
-    const root=this.root.getBoundingClientRect(),subtitle=this.root.querySelector<HTMLElement>(".introduction-line")?.getBoundingClientRect();
-    return horizonComposition(this.root.clientWidth,this.root.clientHeight,subtitle?(subtitle.bottom-root.top)/this.root.clientHeight:.51);
+    const root=this.root.getBoundingClientRect(),title=this.root.querySelector<HTMLElement>(".scene-introduction h1")?.getBoundingClientRect();
+    return upperSkyComposition(this.root.clientWidth,this.root.clientHeight,title?(title.top-root.top)/this.root.clientHeight:.335);
   }
   private resize=()=>{
     const width=this.root.clientWidth,height=this.root.clientHeight,composition=this.composition();
     for(const view of this.views.values()){
       view.domain={x:view.host===this.home?0:parseFloat(view.host.style.left)||0,width:view.host===this.home?width:parseFloat(view.host.style.width)||width,height,referenceWidth:width,referenceHeight:height,composition};
     }
-    for(const view of this.views.values())this.clip(view);
     this.draw(this.active());this.refresh();
   };
   attach(host:HTMLElement){
     this.prune();
     const old=this.views.get(host);if(old)return old;
+    host.style.removeProperty("clip-path");
     const view={} as View;
     Object.assign(view,{host,world:host.closest<HTMLElement>(".geology-world"),disposed:false,domain:{x:host===this.home?0:parseFloat(host.style.left)||0,width:host===this.home?this.root.clientWidth:parseFloat(host.style.width)||this.root.clientWidth,height:this.root.clientHeight,referenceWidth:this.root.clientWidth,referenceHeight:this.root.clientHeight,composition:this.composition()}});
     view.painter=createPainter(host,()=>{if(view.disposed)return;view.painter.dispose();view.painter=fallback(canvasFor(host));this.draw(view);});
-    this.views.set(host,view);owners.set(host,this);this.clip(view);this.draw(view);this.refresh();return view;
-  }
-  private clip(view:View){
-    const geometry=getSceneGeometry(this.root.clientWidth,this.root.clientHeight),d=view.domain;
-    // Continue the traced original ridge into the existing panoramic wings.
-    const ridge=[{x:-.5,y:.65},{x:-.35,y:.64},{x:-.2,y:.665},{x:-.1,y:.676},...RIDGE,{x:1.12,y:.54},{x:1.25,y:.565},{x:1.38,y:.54},{x:1.5,y:.52}];
-    view.host.style.clipPath=`polygon(0px 0px,${d.width}px 0px,${ridge.toReversed().map(point=>`${geometry.left+point.x*geometry.photoWidth-d.x}px ${geometry.top+point.y*geometry.photoHeight-8}px`).join(",")})`;
+    this.views.set(host,view);owners.set(host,this);this.draw(view);this.refresh();return view;
   }
   private draw(view:View){
     view.painter.draw(this.clock.seconds,view.domain,this.quality);
@@ -149,9 +146,7 @@ class AuroraSession {
   }
   snapshot(host:HTMLElement,ctx:CanvasRenderingContext2D,rect:DOMRect){
     const view=this.views.get(host);if(!view)return;this.draw(view);
-    const coordinates=[...host.style.clipPath.matchAll(/(-?[\d.]+)px\s+(-?[\d.]+)px/g)];
-    ctx.save();if(coordinates.length){ctx.beginPath();coordinates.forEach((point,i)=>{const x=rect.x+Number(point[1]),y=rect.y+Number(point[2]);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.closePath();ctx.clip();}
-    ctx.drawImage(view.painter.canvas,rect.x,rect.y,rect.width,rect.height);ctx.restore();
+    ctx.drawImage(view.painter.canvas,rect.x,rect.y,rect.width,rect.height);
   }
   dispose(){
     this.disposed=true;cancelAnimationFrame(this.frame);this.observer.disconnect();this.resizeObserver.disconnect();document.removeEventListener("visibilitychange",this.refresh);this.reduced.removeEventListener("change",this.refresh);

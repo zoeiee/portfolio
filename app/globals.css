@@ -91,7 +91,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .orbit-mark { color: #d3e0e8; flex-shrink: 0; }
 .header-note { display: flex; align-items: center; gap: 18px; font-size: 12px; letter-spacing: 0.035em; color: #bcc7d0; }
 .tiny-star { font-size: 13px; font-weight: 300; color: #d6dfe6; }
-.scene-introduction { position: absolute; top: 33.5%; left: 50%; width: min(90%, 680px); text-align: center; transform: translateX(-50%); }
+.scene-introduction { z-index:4; position: absolute; top: 33.5%; left: 50%; width: min(90%, 680px); text-align: center; transform: translateX(-50%); }
 .eyebrow { font-size: 10px; font-weight: 400; letter-spacing: 0.24em; color: #b0bfcd; line-height: 1.8; margin: 0; }
 .scene-introduction h1 { width: clamp(300px, 39vw, 600px); max-width: 100%; margin: 0 auto 24px; color: #b8c2ca; }
 .name-lettering { display: block; width: 100%; font-size: clamp(82px, 8.8vw, 136px); font-weight: 400; font-style: normal; line-height: 0.85; letter-spacing: -0.025em; white-space: nowrap; }
@@ -191,15 +191,15 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 /* Slow motion stays on compositor layers; no inherited per-frame CSS writes. */
 @keyframes painted-sky-drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(30px,-6px,0); } }
 @keyframes painted-cloud-drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(24px,3px,0); } }
-.aurora-sky { position:absolute;inset:0;pointer-events:none;z-index:4; }
+.aurora-sky { position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:normal; }
 .aurora-canvas { position:absolute;inset:0;width:100%;height:100%;display:block; }
 /* One explicit paint order also applies to the continuous My Works surface. */
 .sky-foundation { z-index:0; }
-.photographic-stars { z-index:1;mix-blend-mode:screen; }
-.mountain-photograph { z-index:3; }
-.painted-clouds { z-index:5; }
+.photographic-stars { z-index:2;mix-blend-mode:screen; }
+.mountain-photograph { z-index:5; }
+.painted-clouds { z-index:4; }
 .cloud-atmosphere { z-index:6; }
-.photographic-moon,.moon-halo { z-index:7; }
+.photographic-moon,.moon-halo { z-index:3; }
 .scene-vignette,.landscape-shade { z-index:8; }
 .landing-scene[data-motion="paused"] :is(.painted-sky-motion,.painted-clouds-motion),
 .landing-scene[data-sky-hidden] :is(.painted-sky-motion,.painted-clouds-motion),
