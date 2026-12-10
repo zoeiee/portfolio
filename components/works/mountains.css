@@ -229,3 +229,8 @@
 .chamber-map { z-index:5; }
 .geology-plate,.geology-floor,.chamber-portal img { filter:var(--mineral-paint-filter); }
 .extended-strata { z-index:3; }
+
+/* Transform overflow must not enlarge the native scroll area past the map. */
+.geology-extent { overflow:clip; }
+.surface-panorama { position:absolute;max-width:none;pointer-events:none;filter:var(--surface-paint-filter); }
+.archive-ending { position:absolute;left:0;right:0;margin:0;text-align:center;z-index:6;font-size:24px;line-height:1.5;color:#afc0cb;font-style:italic;pointer-events:none; }

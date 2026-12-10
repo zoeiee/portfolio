@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TEMPORARY_PROJECTS, type Project } from "../data/projects.ts";
-import { cameraFlight, cameraPose, chamberFrame, homeCamera, overviewScale, parentRoute, placeChambers, projectLayers, projectLinks, readWorksRoute, SECTION, sectionHeight, SURFACE, surfaceDepthScale, surfaceRoute, worksPath } from "./works/model.ts";
+import { cameraFlight, cameraPose, chamberFrame, homeCamera, overviewScale, parentRoute, placeChambers, projectLayers, projectLinks, readWorksRoute, SECTION, sectionHeight, surfacePanoramaRect, SURFACE, surfaceDepthScale, surfaceRoute, worksPath } from "./works/model.ts";
 
 test("the archive has exactly two unpublished chambers without fabricated work",()=>{
   assert.deepEqual(TEMPORARY_PROJECTS.map(p=>[p.slug,p.title]),[["project-1","Project 1"],["project-2","Project 2"]]);
@@ -75,5 +75,16 @@ test("surface projection pulls back monotonically and reverses without a zoom ov
     assert(down.at(-1)!<down[0]);
     for(let i=1;i<down.length;i++){assert(down[i]<=down[i-1]);assert(up[i]>=up[i-1]);}
     assert(Math.abs(up.at(-1)!-home.scale)<1e-8);
+  }
+});
+
+
+test("panorama wings extend to both world edges while the original centre stays registered",()=>{
+  for(const photo of [{left:0,top:98,width:1440,height:1080},{left:-101,top:400,width:624,height:468},{left:0,top:137,width:820,height:615}]){
+    const home=homeCamera(photo),panorama=surfacePanoramaRect(photo);
+    const left=(panorama.left-home.x)/home.scale,right=(panorama.left+panorama.width-home.x)/home.scale;
+    assert(Math.abs(left)<1e-8);assert(Math.abs(right-SECTION.width)<1e-8);
+    assert.equal(panorama.left+panorama.width*.25,photo.left);
+    assert.equal(panorama.width*.5,photo.width);assert.equal(panorama.top,photo.top);
   }
 });

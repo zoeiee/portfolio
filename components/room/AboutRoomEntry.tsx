@@ -6,6 +6,7 @@ import { ENTRY, createFractures, entryFrame, interval, smooth, type EntryFrame }
 import { preparePaintedSurface, prepareRoomSurface } from "@/lib/impossible-room/entry/surface";
 import { activeEntryRenderers, createPeelRenderer, type PeelRenderer } from "@/lib/impossible-room/entry/renderer";
 import type { Point } from "@/lib/scene-config";
+import { syncSkyMotion } from "@/lib/scene-motion";
 import { EntryInspector, type EntryInspection } from "./EntryInspector";
 
 export function AboutRoomEntry({ origin, reduced, ready, onComplete, onError }: { origin:Point; reduced:boolean; ready:boolean; onComplete:()=>void; onError:()=>void }) {
@@ -22,7 +23,7 @@ export function AboutRoomEntry({ origin, reduced, ready, onComplete, onError }: 
     // It is hidden as soon as the single textured surface takes over.
     const clone=original.cloneNode(true) as HTMLElement;clone.inert=true;clone.setAttribute("aria-hidden","true");clone.style.width=`${viewport.width}px`;clone.style.height=`${viewport.height}px`;
     const sourceElement=source.current!;
-    clone.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));sourceElement.appendChild(clone);
+    clone.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));sourceElement.appendChild(clone);syncSkyMotion(original,clone,true);
     if(sky){const frozen=document.createElement("canvas");frozen.width=viewport.width;frozen.height=viewport.height;frozen.className="starfield-canvas";frozen.getContext("2d")?.drawImage(sky,0,0,viewport.width,viewport.height);sourceElement.appendChild(frozen);stars.current=frozen;}
     return()=>{sourceElement.replaceChildren();if(stars.current){stars.current.width=1;stars.current.height=1;stars.current=null;}};
   },[reduced,viewport]);

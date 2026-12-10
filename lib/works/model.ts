@@ -1,6 +1,7 @@
 import { WORKS_PROJECTS, type Project, type ProjectContent } from "../../data/projects.ts";
 
 export const SECTION = { width: 1800, height: 1125, entryMs: 3200, travelMs: 1800, depthMs: 740, exitMs: 2400 } as const;
+export const SURFACE_PANORAMA = "/images/works/surface-panorama.webp";
 export const GEOLOGY_ART = "/images/works/underground-continuous.webp";
 /** The unchanged homepage photograph has one permanent position in this world.
  * Its screen rectangle gives the inverse camera for HOME_VIEW at any size. */
@@ -62,6 +63,9 @@ export function projectLayers(project: Project) {
     const content = project[key as keyof Project] as ProjectContent | undefined;
     return hasContent(content) ? [{key,label,content:content!}] : [];
   })})).filter(layer => layer.id === "overview" || project.placeholder || layer.fields.length || (layer.id === "results" && Boolean(project.images?.length || project.charts?.length)));
+}
+export function surfacePanoramaRect(photo:{left:number;top:number;width:number;height:number}) {
+  return {left:photo.left-photo.width/2,top:photo.top,width:photo.width*2,height:photo.height};
 }
 export function homeCamera(photo: {left:number;top:number;width:number}): Pose {
   const scale=photo.width/SURFACE.width;

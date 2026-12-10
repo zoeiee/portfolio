@@ -7,6 +7,7 @@
   --night: #0c1927;
   /* Separate colour curves preserve black/white anchors and painted modelling. */
   --surface-paint-filter: url("#landscape-mountain-tone");
+  --cloud-paint-filter: url("#landscape-cloud-tone");
   --sky-paint-filter: url("#landscape-sky-tone");
   --surface-vignette-opacity: 0.55;
   --surface-shade-opacity: 0.52;
@@ -57,7 +58,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   position: absolute; inset: 0 -40px -10px; background-size: max(calc(100vw + 80px), 220svh) auto;
   background-position: 52% 0%; background-repeat: no-repeat;
   filter: var(--sky-paint-filter);
-  transform: translate3d(var(--sky-drift-x, 0px), var(--sky-drift-y, 0px), 0);
+  animation: painted-sky-drift 150s ease-in-out infinite alternate;
   will-change: transform;
 }
 .painted-clouds {
@@ -68,8 +69,8 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 }
 .painted-clouds-motion {
   position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat;
-  filter: var(--surface-paint-filter);
-  transform: translate3d(var(--cloud-drift-x, 0px), var(--cloud-drift-y, 0px), 0);
+  filter: var(--cloud-paint-filter);
+  animation: painted-cloud-drift 105s ease-in-out infinite alternate;
   will-change: transform;
 }
 .cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #07152624 0%, transparent 45%, transparent 78%, #02081118 100%); }
@@ -187,3 +188,19 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Slow motion stays on compositor layers; no inherited per-frame CSS writes. */
+@keyframes painted-sky-drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(30px,-6px,0); } }
+@keyframes painted-cloud-drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(24px,3px,0); } }
+.aurora-sky { position:absolute;inset:0;pointer-events:none;opacity:.64;overflow:hidden; }
+.aurora-sky svg { width:100%;height:100%;display:block; }
+.aurora-ribbon { position:absolute;inset:0;transform-origin:0 0;will-change:transform,opacity;animation:aurora-flow 24s ease-in-out infinite alternate; }
+@keyframes aurora-flow {
+  0% { transform:translate3d(-12px,0,0) scaleY(.96);opacity:.48; }
+  50% { transform:translate3d(9px,-9px,0) scaleY(1.04);opacity:.82; }
+  100% { transform:translate3d(25px,5px,0) scaleY(.99);opacity:.58; }
+}
+.landing-scene[data-motion="paused"] :is(.painted-sky-motion,.painted-clouds-motion,.aurora-ribbon),
+.landing-scene[data-sky-hidden] :is(.painted-sky-motion,.painted-clouds-motion,.aurora-ribbon),
+.landing-scene[data-journey] > .scene-content :is(.painted-sky-motion,.painted-clouds-motion,.aurora-ribbon) { animation-play-state:paused; }
+@media(prefers-reduced-motion:reduce) { .painted-sky-motion,.painted-clouds-motion,.aurora-ribbon { animation:none; } }

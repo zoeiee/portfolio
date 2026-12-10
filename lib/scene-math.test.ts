@@ -45,3 +45,19 @@ test("ridge interpolation follows source landmarks at resized screen coordinates
   const scene = getSceneGeometry(390, 844);
   for (const point of scene.ridge) assert.ok(Math.abs(ridgeYAt(point.x, scene.ridge) - point.y) < 0.001);
 });
+
+
+test("meteor paths keep exact endpoints, a restrained arc and eased end velocities",()=>{
+  const start={x:40,y:30},end={x:470,y:690},dx=end.x-start.x,dy=end.y-start.y,distance=Math.hypot(dx,dy);
+  let previous=-1;
+  for(let i=0;i<=200;i++){
+    const point=meteorPosition(start,end,i/200);
+    const progress=((point.x-start.x)*dx+(point.y-start.y)*dy)/(distance*distance);
+    const bend=Math.abs((point.y-start.y)*dx-(point.x-start.x)*dy)/distance;
+    assert(progress>=previous-1e-10&&progress<=1+1e-10);assert(bend<=12.001);previous=progress;
+  }
+  const move=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y);
+  assert(move(start,meteorPosition(start,end,.01))<distance*.001);
+  assert(move(end,meteorPosition(start,end,.99))<distance*.001);
+  assert.deepEqual(meteorPosition(start,start,.5),start);
+});

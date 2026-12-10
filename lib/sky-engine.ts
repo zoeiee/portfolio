@@ -113,14 +113,10 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
   }
 
   function draw() {
-    // The existing scene clock also owns the drift, so pause, reduced motion,
-    // hidden-page suspension and galaxy transitions keep everything in sync.
+    // Stars retain their restrained drift on the scene clock. Painted sky and
+    // cloud layers use compositor animations instead of inherited CSS writes.
     const skyX = Math.sin(time / 65_000) * 30;
     const skyY = (Math.cos(time / 85_000) - 1) * 4;
-    root.style.setProperty("--sky-drift-x", `${skyX}px`);
-    root.style.setProperty("--sky-drift-y", `${skyY}px`);
-    root.style.setProperty("--cloud-drift-x", `${Math.sin(time / 45_000) * 24}px`);
-    root.style.setProperty("--cloud-drift-y", `${Math.sin(time / 61_000) * 3}px`);
     ctx.clearRect(0, 0, geometry.width, geometry.height);
     for (const star of stars) {
       const x = star.x + skyX * 0.35;
@@ -143,11 +139,8 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
         continue;
       }
       const head = meteorPosition(meteor.start, meteor.end, progress);
-      const dx = meteor.end.x - meteor.start.x;
-      const dy = meteor.end.y - meteor.start.y;
-      const distance = Math.hypot(dx, dy);
-      const length = Math.min(meteor.length, distance * progress);
-      const tail = { x: head.x - dx / distance * length, y: head.y - dy / distance * length };
+      const distance = Math.hypot(meteor.end.x-meteor.start.x,meteor.end.y-meteor.start.y);
+      const tail = meteorPosition(meteor.start,meteor.end,Math.max(0,progress-Math.min(.24,meteor.length/Math.max(1,distance))));
       const fade = Math.min(1, progress * 7) * (meteor.target ? 1 : Math.min(1, (1 - progress) * 5));
       const gradient = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
       gradient.addColorStop(0, "rgba(191,204,212,0)");
@@ -181,7 +174,7 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
 
   function tick(now: number) {
     if (disposed || paused || document.hidden) { frame = 0; return; }
-    if (previous) time += Math.min(now - previous, 50);
+    if (previous) time += now - previous;
     previous = now;
     if (!frameWindowStart) frameWindowStart = now;
     frameWindowCount++;
@@ -209,6 +202,7 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
     if (!frame && !paused && !document.hidden && !disposed) frame = requestAnimationFrame(tick);
   }
   function visibility() {
+    if(document.hidden)root.dataset.skyHidden="true";else delete root.dataset.skyHidden;
     if (document.hidden) { cancelAnimationFrame(frame); frame = 0; previous = 0; }
     else resume();
   }
@@ -224,6 +218,6 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
       if (value) { cancelAnimationFrame(frame); frame = 0; meteors.length = 0; impacts.length = 0; draw(); }
       else resume();
     },
-    dispose() { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener("visibilitychange", visibility); },
+    dispose() { delete root.dataset.skyHidden; disposed = true; cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener("visibilitychange", visibility); },
   };
 }

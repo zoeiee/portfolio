@@ -1,4 +1,5 @@
-import { cameraFlight, cameraPose, portalClip, poseTransform, SECTION, surfaceDepthScale, type Chamber, type Pose, type View, type WorksRoute } from "./model";
+import { syncSkyMotion } from "../scene-motion";
+import { cameraFlight, cameraPose, portalClip, poseTransform, SECTION, surfaceDepthScale, type Chamber, type Pose, type View, type WorksRoute, SURFACE_PANORAMA, surfacePanoramaRect } from "./model";
 
 type Track = { node:HTMLElement; frames:Keyframe[]; properties:("transform"|"clipPath"|"opacity")[] };
 const poseOf=(node:HTMLElement):Pose=>{const matrix=new DOMMatrix(getComputedStyle(node).transform);return {x:matrix.e,y:matrix.f,scale:matrix.a};};
@@ -53,17 +54,23 @@ export class WorldCamera {
     const textureWidth=Math.max(size.width+80,innerHeight*2.2);
     Object.assign(skyPaint.style,{backgroundSize:`${textureWidth}px auto`,backgroundPosition:`${3000+(size.width+80-textureWidth)*.52}px 0px`,backgroundRepeat:"repeat-x"});
     const photograph=copy.querySelector<HTMLElement>(".mountain-photograph")!;
-    Object.assign(photograph.style,{zIndex:"1",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%),linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)",maskComposite:"intersect"});
+    Object.assign(photograph.style,{zIndex:"1",visibility:"hidden",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});
     const clouds=copy.querySelector<HTMLElement>(".painted-clouds")!;
     clouds.style.zIndex="2";
-    clouds.style.maskImage=getComputedStyle(source.querySelector<HTMLElement>(".painted-clouds")!).maskImage+",linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)";
-    clouds.style.maskComposite="intersect";
+    // An actual panoramic outpaint fills the extra world coordinates. The
+    // unchanged original is copied losslessly into its centre; one paint layer
+    // prevents a compositing seam. The original DOM rectangle stays registered.
+    const panorama=document.createElement("img");panorama.src=SURFACE_PANORAMA;panorama.alt="";panorama.className="surface-panorama";
+    const photoStyle=getComputedStyle(source.querySelector<HTMLElement>(".mountain-photograph")!);
+    const box=surfacePanoramaRect({left:parseFloat(photoStyle.left),top:parseFloat(photoStyle.top),width:parseFloat(photoStyle.width),height:parseFloat(photoStyle.height)});
+    Object.assign(panorama.style,{width:`${box.width}px`,height:`${box.height}px`,left:`${box.left}px`,top:`${box.top}px`,zIndex:"1",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});
+    photograph.before(panorama);
+    const aurora=copy.querySelector<HTMLElement>(".aurora-sky");if(aurora)aurora.style.zIndex="1";
     for(const selector of [".photographic-moon",".moon-halo"])copy.querySelector<HTMLElement>(selector)!.style.zIndex="3";
     const vignette=copy.querySelector<HTMLElement>(".scene-vignette")!;
-    vignette.style.maskImage="radial-gradient(ellipse 85% 75% at 50% 28%,#000 30%,transparent 100%),linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)";
-    vignette.style.maskComposite="intersect";
+    Object.assign(vignette.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",maskImage:"none",background:`radial-gradient(ellipse ${size.width*Math.SQRT1_2}px ${size.height*.63*Math.SQRT2}px at ${3000+size.width*.5}px ${size.height*.37}px,transparent 25%,#02091430 78%,#02070d55 115%)`});
     Object.assign(this.surface.style,{left:`${-home.x/home.scale}px`,top:`${-home.y/home.scale}px`,width:`${size.width}px`,height:`${size.height}px`,transform:`scale(${1/home.scale})`});
-    this.surface.replaceChildren(copy);
+    this.surface.replaceChildren(copy);syncSkyMotion(source,copy);
     // Reuse the frozen original star frame as well as the exact photo/layers.
     const stars=scene.querySelector<HTMLCanvasElement>(":scope > .starfield-canvas");
     if(stars){const snapshot=document.createElement("canvas");snapshot.width=stars.width;snapshot.height=stars.height;snapshot.className="world-star-snapshot";snapshot.getContext("2d")?.drawImage(stars,0,0);this.surface.append(snapshot);}

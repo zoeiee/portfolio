@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WORKS_PROJECTS } from "@/data/projects";
 import type { Point } from "@/lib/scene-config";
-import { GEOLOGY_ART, homeCamera, overviewScale, parentRoute, placeChambers, readWorksRoute, SECTION, sectionHeight, surfaceRoute, worksPath, type Chamber, type Pose, type WorksRoute } from "@/lib/works/model";
+import { GEOLOGY_ART, homeCamera, overviewScale, parentRoute, placeChambers, readWorksRoute, SECTION, SURFACE_PANORAMA, sectionHeight, surfaceRoute, worksPath, type Chamber, type Pose, type WorksRoute } from "@/lib/works/model";
 import { WorldCamera } from "@/lib/works/world-camera";
 import { SCENE } from "@/lib/scene-config";
 import { MountainSection } from "./MountainSection";
@@ -16,7 +16,7 @@ const detailSources=["/images/works/chamber-hearth-natural.webp","/images/works/
 const detailFor=(project:WorksRoute["project"])=>project?.chamberArtwork?.startsWith("/")&&!project.chamberArtwork.startsWith("//")?project.chamberArtwork:detailSources[Math.max(0,chambers.findIndex(item=>item.project.id===project?.id))%2];
 export function preloadMountains() {
   if (!prepared) {
-    prepared = Promise.all([SCENE.photograph,SCENE.starPhotograph,GEOLOGY_ART,"/images/works/underground-lower-rock.webp",...detailSources,...WORKS_PROJECTS.flatMap(project=>project.chamberArtwork?[project.chamberArtwork]:[])].map(src=>{const image=new Image();image.src=src;return image.decode();})).then(()=>undefined).catch(error => { prepared=undefined; throw error; });
+    prepared = Promise.all([SCENE.photograph,SCENE.starPhotograph,SURFACE_PANORAMA,GEOLOGY_ART,"/images/works/underground-lower-rock.webp",...detailSources,...WORKS_PROJECTS.flatMap(project=>project.chamberArtwork?[project.chamberArtwork]:[])].map(src=>{const image=new Image();image.src=src;return image.decode();})).then(()=>undefined).catch(error => { prepared=undefined; throw error; });
   }
   return prepared;
 }

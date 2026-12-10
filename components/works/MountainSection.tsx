@@ -26,6 +26,7 @@ export function MountainSection({ chambers, height, active, onEnter, onFrame, de
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={detailFor(chamber.project)} width="1600" height="1000" alt="" decoding="async" draggable={false}/>
     </div>;})}
+    <p className="archive-ending" style={{top:height-65}}>More projects upcoming.</p>
     <nav className="chamber-map" aria-label="Project chambers" inert={!active || undefined} aria-hidden={!active || undefined}>
       {chambers.map((chamber,i)=><button key={chamber.project.id} className="chamber-entry" data-chamber={chamber.project.id}
         style={{left:chamber.x,top:chamber.y,width:chamber.width*.85,height:chamber.height*.85}}

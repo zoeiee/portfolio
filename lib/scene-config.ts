@@ -23,7 +23,7 @@ export const SCENE = {
     ambientInterval: [1400, 3000],
     targetInterval: [2300, 2900],
     firstTarget: 650,
-    duration: [680, 1080],
+    duration: [1000, 1400],
     maxActive: 3,
     impactDuration: 1150,
     labelGlowDuration: 1800,

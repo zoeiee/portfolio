@@ -26,10 +26,10 @@ test("meteor arrival, reveal, pause, hidden-page suspension and disposal share o
     cancelAnimationFrame(id: number) { frames.delete(id); },
   };
   for (const [key, value] of Object.entries(stubs)) { originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }
-  const advance = (milliseconds: number) => {
+  const advance = (milliseconds: number, gap = 16) => {
     const end = now + milliseconds;
     while (now < end) {
-      now += 16;
+      now += gap;
       const batch = [...frames.values()]; frames.clear();
       batch.forEach(callback => callback(now));
     }
@@ -46,6 +46,11 @@ test("meteor arrival, reveal, pause, hidden-page suspension and disposal share o
       assert.equal(arrival.x, target.x); assert.equal(arrival.y, target.y);
       assert.equal(buttons.get(target.id)!.dataset.revealed, "true");
     }
+    const writes=root.style.values.size;
+    advance(7000,100);
+    assert(arrivals.at(-1)!.sceneTime>=16_000,"visible elapsed time is not slowed by a 50ms frame cap");
+    assert.equal(root.style.values.size,writes,"animation does not add inherited per-frame drift variables");
+    assert(!root.style.values.has("--sky-drift-x"));
     engine.pause(true);
     assert.equal(frames.size, 0, "reduced/paused motion schedules no frames");
     const count = arrivals.length;

@@ -51,5 +51,8 @@ export function ridgeYAt(x: number, ridge: readonly Point[]) {
 
 export function meteorPosition(start: Point, end: Point, progress: number): Point {
   const t = Math.max(0, Math.min(1, progress));
-  return { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t };
+  if(t===0)return {...start};if(t===1)return {...end};
+  const eased=t*t*(3-2*t),dx=end.x-start.x,dy=end.y-start.y;
+  const distance=Math.hypot(dx,dy),bend=Math.sin(Math.PI*eased)*Math.min(12,distance*.035);
+  return { x:start.x+dx*eased-(distance?dy/distance*bend:0), y:start.y+dy*eased+(distance?dx/distance*bend:0) };
 }
