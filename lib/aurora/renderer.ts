@@ -1,10 +1,10 @@
 import { fallbackLight } from "./fallback";
 import { getSceneGeometry } from "../scene-math";
 import { RIDGE } from "../scene-config";
-import { AuroraClock, auroraSize } from "./model";
+import { AuroraClock, auroraSize, horizonComposition, type AuroraComposition } from "./model";
 import { auroraFragment, auroraVertex } from "./shaders";
 
-type Domain={x:number;width:number;height:number;referenceWidth:number;referenceHeight:number};
+type Domain={x:number;width:number;height:number;referenceWidth:number;referenceHeight:number;composition:AuroraComposition};
 type Painter={canvas:HTMLCanvasElement;backend:string;draw:(time:number,domain:Domain,quality:number)=>void;dispose:()=>void};
 type View={world:HTMLElement|null;host:HTMLElement;painter:Painter;domain:Domain;disposed:boolean};
 const owners=new WeakMap<HTMLElement,AuroraSession>();
@@ -13,13 +13,13 @@ function canvasFor(host:HTMLElement) {
   const canvas=document.createElement("canvas");canvas.className="aurora-canvas";canvas.setAttribute("aria-hidden","true");host.replaceChildren(canvas);return canvas;
 }
 function fallback(canvas:HTMLCanvasElement):Painter {
-  const ctx=canvas.getContext("2d");let pixels:ImageData|undefined,last=-Infinity;
+  const ctx=canvas.getContext("2d");let pixels:ImageData|undefined,last=-Infinity,lastDomain:Domain|undefined;
   return {canvas,backend:"canvas-2d",draw(time,d){
-    if(!ctx||time-last<1/30)return;last=time;
+    if(!ctx||(time-last<1/30&&lastDomain===d))return;last=time;lastDomain=d;
     const scale=Math.min(1,144/Math.max(d.width,d.height)),width=Math.max(1,Math.round(d.width*scale)),height=Math.max(1,Math.round(d.height*scale));
     if(canvas.width!==width||canvas.height!==height||!pixels){canvas.width=width;canvas.height=height;pixels=ctx.createImageData(width,height);}
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-      const light=fallbackLight((d.x+x/width*d.width)/d.referenceWidth,y/height*d.height/d.referenceHeight,time),at=(y*width+x)*4;
+      const light=fallbackLight((d.x+x/width*d.width)/d.referenceWidth,y/height*d.height/d.referenceHeight,time,d.composition),at=(y*width+x)*4;
       for(let channel=0;channel<4;channel++)pixels.data[at+channel]=Math.round(Math.max(0,Math.min(1,light[channel]))*255);
     }
     ctx.putImageData(pixels,0,0);
@@ -45,12 +45,14 @@ function createPainter(host:HTMLElement,onLost:()=>void):Painter {
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
     gl.uniform1i(gl.getUniformLocation(program,"u_noise"),0);
-    const time=gl.getUniformLocation(program,"u_time"),aspect=gl.getUniformLocation(program,"u_aspect"),window=gl.getUniformLocation(program,"u_window");
+    const time=gl.getUniformLocation(program,"u_time"),window=gl.getUniformLocation(program,"u_window"),clear=gl.getUniformLocation(program,"u_clear");
+    const pools=[0,1,2].map(i=>gl.getUniformLocation(program!,`u_pool${i}`));
     const lost=(event:Event)=>{event.preventDefault();onLost();};canvas.addEventListener("webglcontextlost",lost);
     return {canvas,backend:"webgl",draw(t,d,quality){
       const size=auroraSize(d.width,d.height,quality);
       if(canvas.width!==size.width||canvas.height!==size.height){canvas.width=size.width;canvas.height=size.height;}
-      gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(time,t);gl.uniform1f(aspect,d.referenceWidth/d.referenceHeight);gl.uniform4f(window,d.x/d.referenceWidth,0,d.width/d.referenceWidth,d.height/d.referenceHeight);gl.drawArrays(gl.TRIANGLES,0,3);
+      gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(time,t);gl.uniform1f(clear,d.composition.clear);
+      d.composition.pools.forEach((pool,i)=>gl.uniform4f(pools[i],pool.x,pool.base,pool.width,pool.height));gl.uniform4f(window,d.x/d.referenceWidth,0,d.width/d.referenceWidth,d.height/d.referenceHeight);gl.drawArrays(gl.TRIANGLES,0,3);
     },dispose(){canvas.removeEventListener("webglcontextlost",lost);gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program);shaders.forEach(shader=>gl.deleteShader(shader));gl.getExtension("WEBGL_lose_context")?.loseContext();canvas.remove();}};
   }catch{
     if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);shaders.forEach(shader=>gl.deleteShader(shader));
@@ -78,6 +80,7 @@ class AuroraSession {
     this.observer=new MutationObserver(this.refresh);
     this.observer.observe(root,{attributes:true,attributeFilter:["data-motion","data-journey","data-works-open"]});
     this.resizeObserver=new ResizeObserver(this.resize);this.resizeObserver.observe(root);
+    void document.fonts.ready.then(()=>{if(!this.disposed)this.resize();});
     document.addEventListener("visibilitychange",this.refresh);this.reduced.addEventListener("change",this.refresh);this.resize();
   }
   private active(){
@@ -85,10 +88,14 @@ class AuroraSession {
     return this.views.get(this.home)!;
   }
   private running(){return !document.hidden&&!this.reduced.matches&&this.root.dataset.motion!=="paused"&&(!this.root.dataset.journey||Boolean(this.root.dataset.worksOpen));}
+  private composition(){
+    const root=this.root.getBoundingClientRect(),subtitle=this.root.querySelector<HTMLElement>(".introduction-line")?.getBoundingClientRect();
+    return horizonComposition(this.root.clientWidth,this.root.clientHeight,subtitle?(subtitle.bottom-root.top)/this.root.clientHeight:.51);
+  }
   private resize=()=>{
-    const width=this.root.clientWidth,height=this.root.clientHeight;
+    const width=this.root.clientWidth,height=this.root.clientHeight,composition=this.composition();
     for(const view of this.views.values()){
-      view.domain={x:view.host===this.home?0:parseFloat(view.host.style.left)||0,width:view.host===this.home?width:parseFloat(view.host.style.width)||width,height,referenceWidth:width,referenceHeight:height};
+      view.domain={x:view.host===this.home?0:parseFloat(view.host.style.left)||0,width:view.host===this.home?width:parseFloat(view.host.style.width)||width,height,referenceWidth:width,referenceHeight:height,composition};
     }
     for(const view of this.views.values())this.clip(view);
     this.draw(this.active());this.refresh();
@@ -97,7 +104,7 @@ class AuroraSession {
     this.prune();
     const old=this.views.get(host);if(old)return old;
     const view={} as View;
-    Object.assign(view,{host,world:host.closest<HTMLElement>(".geology-world"),disposed:false,domain:{x:host===this.home?0:parseFloat(host.style.left)||0,width:host===this.home?this.root.clientWidth:parseFloat(host.style.width)||this.root.clientWidth,height:this.root.clientHeight,referenceWidth:this.root.clientWidth,referenceHeight:this.root.clientHeight}});
+    Object.assign(view,{host,world:host.closest<HTMLElement>(".geology-world"),disposed:false,domain:{x:host===this.home?0:parseFloat(host.style.left)||0,width:host===this.home?this.root.clientWidth:parseFloat(host.style.width)||this.root.clientWidth,height:this.root.clientHeight,referenceWidth:this.root.clientWidth,referenceHeight:this.root.clientHeight,composition:this.composition()}});
     view.painter=createPainter(host,()=>{if(view.disposed)return;view.painter.dispose();view.painter=fallback(canvasFor(host));this.draw(view);});
     this.views.set(host,view);owners.set(host,this);this.clip(view);this.draw(view);this.refresh();return view;
   }

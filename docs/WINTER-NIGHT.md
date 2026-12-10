@@ -18,19 +18,23 @@ Reproduce the derived colours with `node --experimental-strip-types scripts/prep
 
 The star photograph contributes luminance through screen blending over the indigo/royal-blue foundation. Clouds use the new local lilac/pearl paint. Typography and moon placement are unchanged. Underground images, filters and amber practical lights retain their existing settings.
 
-## Atmospheric motion
+## Atmospheric motion — restrained horizon correction
 
-The rejected sine-wave/strand renderer is removed. Three independently moving emission volumes use a cached 256 × 256 noise texture, multi-octave fields, two-dimensional domain warping and depth integration. Uneven density, varying thickness, light diffusion, local pigment families and evolving folds leave dark sky between formations. No periodic strand grid, artificial grain or static aurora image is used.
+`checkpoint/before-horizon-aurora-20261210` preserves the rejected large aurora. The single supplied dark-sky reference now governs this effect: small, distant pale green/cyan columns and blue-white diffusion near the horizon, with dark open sky above. Mountain pigments, typography, moon, star count, navigation placement and cave art are unchanged by this correction.
 
-A single visible-time clock drives the homepage or expanded-world view. The latter samples an extended window of the same field, at the same phase. Hidden views do not render every frame. Snapshots for the About Me peel capture the same held frame and ridge mask once.
+The previous warped emission sheets are removed. Three separate soft light pools are anchored to the existing mountain/cloud horizon, with unequal widths and heights. Slow coherent noise changes their internal luminosity, lean and diffusion. A faint creamy undertone appears only at the base of the smaller middle glow. There are no sweeping full-screen ribbons, purple sheets, contour edges or static aurora images.
 
-GPU targets have a fixed pixel budget and reduce resolution under sustained frame pressure. WebGL loss/unavailability uses a lower-resolution animated coherent field, rather than the rejected strand fallback. Pause, reduced motion, page visibility, resize and disposal are handled explicitly.
+The actual subtitle bottom is measured on resize and after fonts load. An additional clearance makes the entire sky through that level transparent in the aurora pass; a soft fade begins below it. The title and subtitle therefore receive zero aurora light. Local light opacity is capped at 0.38. The effect stays inside the existing landscape background, below typography, navigation, moon and foreground stars, and is occluded by the existing clouds and mountain ridge.
 
-Meteor trajectories are sampled once. Their curved trails remain briefly after exact endpoint arrival and fade into the existing impact glow. Static non-twinkling stars are cached separately, reducing repeated canvas drawing. Navigation positions and reveal logic remain unchanged.
+The shared visible-time clock, source coordinates, pause/reduced-motion support, adaptive GPU resolution and disposal remain in place. My Works receives the same emitter positions, clearance and phase, sampling a wider window of the same world. The About Me peel captures that same sky once. The animated low-resolution fallback uses the same composition and title protection, including paused resizes.
+
+The prior timestamp-based shooting-star engine, cached stars, curved trails and exact navigation impacts are preserved.
 
 ## Verification
 
-The browser was observed at 0, 10, 20 and 30 seconds on desktop and mobile with the aurora and meteors active. Captures and frame records are retained under the ignored `qa/dreamy-night` directory. Additional checks cover responsive geometry, sky phase handoff, map bounds, both chambers, other section routes, reduced motion and fallback behaviour.
+Actual browser captures at 0, 10, 20 and 30 seconds on desktop and mobile show subtle evolution without light in the title area. GPU pixel checks cover nine responsive viewport sizes, confirming low light coverage, bounded opacity, a clear upper sky, and identical emitter coordinates through the My Works handoff. Navigation, both project chambers, history, other section routes, pause, context-loss fallback and resize checks are also exercised.
+
+Captures, frame timing and browser scripts for this correction are retained locally in the ignored `qa/horizon-aurora` directory. The colour-study assets below belong to the earlier palette treatment and were not regenerated or changed by this correction.
 
 ## Exact colour-study prompt
 

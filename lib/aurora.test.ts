@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AuroraClock,auroraSize } from "./aurora/model.ts";
+import { AuroraClock,auroraSize,horizonComposition } from "./aurora/model.ts";
 import { fallbackLight } from "./aurora/fallback.ts";
 
 test("aurora phase survives pause, hidden time and view changes without a jump",()=>{
@@ -25,13 +25,30 @@ test("aurora targets preserve aspect and bound GPU allocation at every viewport"
   }
 });
 
-test("fallback light remains finite, varied and time-dependent without resetting",()=>{
-  let energy=0,change=0;
-  for(let y=0;y<=10;y++)for(let x=0;x<=10;x++){
-    const first=fallbackLight(x/10,y/10,18),later=fallbackLight(x/10,y/10,38);
+test("horizon light stays below the title, restrained and alive in the fallback",()=>{
+  let energy=0,change=0,maxChange=0,lit=0;
+  for(let y=0;y<=100;y++)for(let x=0;x<=100;x++){
+    const first=fallbackLight(x/100,y/100,18),later=fallbackLight(x/100,y/100,38);
     assert(first.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
+    assert(first[3]<=.38);
+    if(y/100<=.555)assert.equal(first[3],0,"the title and upper sky remain completely clear");
     energy+=first[3];change+=Math.abs(first[3]-later[3]);
-    assert.deepEqual(first,fallbackLight(x/10,y/10,18));
+    maxChange=Math.max(maxChange,Math.abs(first[3]-later[3]));
+    if(first[3]>.03)lit++;
+    assert.deepEqual(first,fallbackLight(x/100,y/100,18));
   }
-  assert(energy>1);assert(change>1,"the atmospheric structure evolves rather than remaining a still image");
+  assert(energy>1);assert(lit/10201<.18,"the light must occupy a small part of the sky");
+  assert(maxChange>.002&&change>energy*.01,"localized light gently evolves over twenty seconds");
+});
+
+test("horizon composition respects the actual responsive subtitle clearance",()=>{
+  for(const [width,height,bottom]of [[1440,900,.51],[390,844,.45],[844,480,.50],[1920,1080,.47]]){
+    const composition=horizonComposition(width,height,bottom);
+    assert(composition.clear>bottom);
+    for(const pool of composition.pools){
+      assert(pool.base>composition.clear&&pool.base<.85);
+      assert(pool.height<=.245&&pool.width<=.12);
+      for(const time of [0,18,90,1800])assert.equal(fallbackLight(pool.x,bottom,time,composition)[3],0);
+    }
+  }
 });

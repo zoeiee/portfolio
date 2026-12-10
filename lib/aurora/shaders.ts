@@ -1,62 +1,55 @@
-export const auroraVertex=`
+export const auroraVertex = `
 attribute vec2 position;
 varying vec2 v_uv;
 void main(){v_uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}
 `;
 
-/** Independently warped, depth-integrated atmospheric sheets. Their nonperiodic
- * curves fold through coherent 3D noise, with no strand grid or sine geometry. */
-export const auroraFragment=`
+/** Three distant, diffused emission pools. Light rises locally from the horizon;
+ * there are no sweeping sheets, contour lines or full-sky colour volumes. */
+export const auroraFragment = `
 precision highp float;
 varying vec2 v_uv;
 uniform sampler2D u_noise;
 uniform float u_time;
-uniform float u_aspect;
 uniform vec4 u_window;
+uniform vec4 u_pool0;
+uniform vec4 u_pool1;
+uniform vec4 u_pool2;
+uniform float u_clear;
 float sq(float x){return x*x;}
 vec2 noise(vec3 p){
   vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   vec2 uv=i.xy+vec2(37.,17.)*i.z+f.xy;
   return mix(texture2D(u_noise,(uv+.5)/256.).rg,texture2D(u_noise,(uv+vec2(37.,17.)+.5)/256.).rg,f.z);
 }
-vec2 fbm(vec3 p){return .56*noise(p)+.29*noise(p*2.07+17.3)+.15*noise(p*4.11-9.2);}
+vec2 fbm(vec3 p){return .62*noise(p)+.27*noise(p*2.03+17.3)+.11*noise(p*4.13-9.2);}
 void main(){
   vec2 uv=u_window.xy+vec2(v_uv.x,1.-v_uv.y)*u_window.zw;
-  float t=u_time,weight=0.;vec3 pigment=vec3(0.);
+  if(uv.y<=u_clear){gl_FragColor=vec4(0.);return;}
+  float weight=0.;vec3 pigment=vec3(0.);
   for(int layer=0;layer<3;layer++){
     float k=float(layer);
-    vec2 centre=layer==0?vec2(.26,.31):layer==1?vec2(.78,.19):vec2(.73,.51);
-    vec2 spread=layer==0?vec2(.64,.46):layer==1?vec2(.40,.32):vec2(.51,.26);
-    float envelope=exp(-sq((uv.x-centre.x)/spread.x)-sq((uv.y-centre.y)/spread.y));
-    vec3 p=vec3(uv.x*3.15,uv.y*2.6,k*9.7)+vec3(t*(.027+k*.005),-t*(.039-k*.005),t*.022);
-    vec2 warp=fbm(p*.79+vec3(k*5.7,7.4,3.2));
-    vec2 q=uv+(warp-.5)*vec2(.88,1.06);
-    float curve=layer==0?.58-.55*q.x+.35*sq(q.x-.5):layer==1?.17+.40*sq(q.x-.65):.62-.22*q.x+.16*sq(q.x-.25);
-    float breathing=.65+.60*noise(vec3(k*7.2,t*.036,2.7)).g;
-    for(int slice=0;slice<3;slice++){
-      float depth=float(slice)/2.;
-      vec3 point=p+vec3(depth*.26,depth*.18,depth*.67);
-      vec2 field=fbm(point*1.45);
-      float height=(curve-q.y)*.55+(field.r-.5)*.55+depth*.018;
-      float width=.013+.024*field.g;
-      float edge=exp(-sq(height/width));
-      float diffusion=exp(-sq(height/(width*2.9)))*.14;
-      float plume=smoothstep(-.015,.05,height)*exp(-max(height,0.)*4.2)*.28;
-      float broken=smoothstep(.22,.72,noise(point*.63+23.4).g)*(.45+.55*fbm(point*vec3(2.,.4,1.)).g);
-      float density=(edge+diffusion+plume)*broken*envelope*breathing*(layer==2?.46:.76);
-      vec3 emerald=vec3(.216,.75,.36),mint=vec3(.573,.94,.63),cream=vec3(.86,.94,.72);
-      vec3 lilac=vec3(.635,.47,.808),rose=vec3(.839,.435,.663),blush=vec3(.937,.714,.776);
-      float region=smoothstep(.26,.76,noise(point*.49+vec3(0.,t*.009,4.2)).r);
-      vec3 colour=layer==1?mix(lilac,rose,region):mix(emerald,mint,region*.75);
-      if(layer==2)colour=mix(emerald,lilac,region*.65);
-      colour=mix(colour,layer==1?blush:cream,pow(edge,3.)*broken*.20);
-      pigment+=colour*density;weight+=density;
-    }
+    vec4 pool=layer==0?u_pool0:layer==1?u_pool1:u_pool2;
+    vec2 local=vec2((uv.x-pool.x)/pool.z,(pool.y-uv.y)/pool.w);
+    if(abs(local.x)>3.||local.y<-.3||local.y>1.45)continue;
+    vec3 point=vec3(local.x*1.7,local.y*.8,k*11.4+u_time*.012);
+    vec2 flow=fbm(point+vec3(u_time*.007,-u_time*.01,0.));
+    float lean=(flow.r-.5)*.34+local.y*(layer==2?-.16:.12);
+    float width=.60+.24*flow.g+.18*(1.-clamp(local.y,0.,1.));
+    float body=exp(-sq((local.x+lean)/width)*1.6);
+    float rise=exp(-sq((local.y-.46-(flow.g-.5)*.12)/.43));
+    float dissolve=smoothstep(-.2,.10,local.y)*(1.-smoothstep(.85,1.42,local.y));
+    float columns=.40+.60*fbm(point*vec3(2.3,.33,1.)+8.7).g;
+    float mist=exp(-sq(local.x/1.4)-sq((local.y-.18)/.31))*.12;
+    float breath=.78+.22*noise(vec3(k*6.7,u_time*.018,4.2)).r;
+    float density=(body*rise*dissolve*columns+mist)*breath*(layer==1?.65:.9);
+    vec3 green=vec3(.63,.82,.68),ice=vec3(.65,.78,.86),cream=vec3(.83,.85,.68);
+    vec3 colour=mix(green,ice,smoothstep(.45,1.15,local.y)*.78);
+    if(layer==1)colour=mix(colour,cream,(1.-smoothstep(.1,.55,local.y))*.45);
+    pigment+=colour*density;weight+=density;
   }
-  float quiet=1.-.43*exp(-sq((uv.x-.5)/.22)-sq((uv.y-.41)/.12));
-  float depthFade=1.-smoothstep(.71,.90,uv.y);
-  float brightness=1.-exp(-weight*2.0*quiet*depthFade);
-  vec3 colour=pigment/max(weight,.0001)*(.72+.28*brightness);
-  gl_FragColor=vec4(colour,clamp(brightness*.91,0.,.88));
+  float clearance=smoothstep(u_clear,u_clear+.075,uv.y);
+  float alpha=min(.38,(1.-exp(-weight*.64))*clearance);
+  gl_FragColor=vec4(pigment/max(weight,.0001),alpha);
 }
 `;
