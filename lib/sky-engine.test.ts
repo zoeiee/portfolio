@@ -40,6 +40,7 @@ test("meteor arrival, reveal, pause, hidden-page suspension and disposal share o
     assert.equal(canvas.width, 2880, "DPR is capped at 2");
     advance(11_500);
     assert.deepEqual(new Set(arrivals.map(arrival => arrival.category)), new Set(CATEGORIES.map(category => category.id)));
+    assert.equal(new Set(arrivals.slice(0,4).map(arrival=>arrival.category)).size,4,"a fading trail cannot trigger an impact twice");
     assert.ok(arrivals[3].sceneTime < 12_000, "all gateways introduced within twelve seconds");
     for (const arrival of arrivals) {
       const target = getSceneGeometry(1440, 900).targets.find(target => target.id === arrival.category)!;

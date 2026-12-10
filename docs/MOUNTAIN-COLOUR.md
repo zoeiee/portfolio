@@ -1,9 +1,7 @@
 # Shared mountain and sky colour
 
-The original mountain and sky source assets are unchanged. `LandscapeToneDefinitions` supplies separate static sRGB curves for mountain pigment, soft clouds and the existing fresh-blue sky. The current mountain response keeps stronger blue/blue-green variation instead of lifting red most strongly towards neutral grey. Black and white remain anchored; no grey floor or uniform blue overlay is added.
+The current treatment is documented in [WINTER-NIGHT.md](WINTER-NIGHT.md). The original source paintings remain untouched. Derived lossless assets carry local mineral-green, slate, mauve and lavender pigments, with geometry and brush detail supplied by the original luminance. The homepage is extracted directly from the expanded painting, so their decoded centre pixels match exactly.
 
-The definitions live outside `.scene-content`, so cloned scenes share stable filter IDs. My Works retains the original source rectangle and camera geometry, and renders its exact decoded pixels inside a lossless wider panorama. Its mountain surface uses the same colour response as the homepage. Existing underground paint filters and warm practical light sources are unchanged.
+Sky colour, star luminance, moving aurora, clouds and mountain paint are separate layers. The old global SVG mountain/cloud colour curves have been removed. Shared CSS controls and a common live aurora clock keep the homepage and My Works surface consistent during camera travel. The About Me peel captures this same current surface once; room design and content remain unchanged.
 
-CSS properties remain the shared tonal controls. The About Me peel captures those current colours once, rather than using an independent older dark palette. Room content, architecture and navigation are unchanged.
-
-See [MOUNTAIN-REPAIR.md](MOUNTAIN-REPAIR.md) for the panoramic asset provenance, exact generation prompt, scroll repair and motion approach.
+Underground paint, architecture and warm practical lights retain their existing settings. See [MOUNTAIN-REPAIR.md](MOUNTAIN-REPAIR.md) for the earlier panoramic extension, exact outpaint prompt and map-boundary repair.

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { CATEGORIES, SCENE, type CategoryId, type Point } from "@/lib/scene-config";
 import { LandscapeBackground } from "./LandscapeBackground";
-import { LandscapeToneDefinitions } from "./LandscapeToneDefinitions";
 import { MountainNavigation } from "./MountainNavigation";
 import { StarfieldCanvas } from "./StarfieldCanvas";
 import { GalaxyTransition } from "./GalaxyTransition";
@@ -201,7 +200,6 @@ export function LandingScene() {
   const selected = CATEGORIES.find(category => category.id === journey?.id);
   return (
     <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} data-contact-open={journey?.id === "contact" || undefined} data-room-open={journey?.id === "about" || undefined} data-room-entering={journey?.id === "about" && !journey.arrived && !aboutReturning || undefined} data-works-open={journey?.id==="works"||undefined} data-works-entering={journey?.id==="works"&&!journey.arrived||undefined} data-works-returning={worksReturning||undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
-      <LandscapeToneDefinitions />
       <div className="scene-content" aria-hidden={journey ? true : undefined} inert={journey ? true : undefined}>
         <LandscapeBackground />
         <div className="scene-introduction">

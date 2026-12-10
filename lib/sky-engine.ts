@@ -2,7 +2,7 @@ import { CATEGORIES, SCENE, type CategoryId, type Point } from "./scene-config.t
 import { getSceneGeometry, meteorPosition, ridgeYAt, seededRandom, shuffle } from "./scene-math.ts";
 
 type Star = { x: number; y: number; radius: number; alpha: number; tint: string; phase: number; speed: number; twinkle: boolean };
-type Meteor = { start: Point; end: Point; born: number; duration: number; length: number; brightness: number; target?: CategoryId };
+type Meteor = { start: Point; end: Point; born: number; duration: number; length: number; brightness: number; points:Point[]; arrived?:boolean; target?: CategoryId };
 type Impact = { target: CategoryId; point: Point; born: number };
 
 /** Owns all ambient and targeted meteor clocks. React never runs per frame. */
@@ -14,6 +14,8 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
   const buttons = new Map(CATEGORIES.map(category => [category.id, nav.querySelector<HTMLButtonElement>(`[data-category="${category.id}"]`)!]));
   let geometry = getSceneGeometry(root.clientWidth, root.clientHeight);
   let stars: Star[] = [];
+  let staticStars:OffscreenCanvas|null=null;
+  let headLight:OffscreenCanvas|null=null;
   const meteors: Meteor[] = [];
   const impacts: Impact[] = [];
   const glows = new Map<CategoryId, number>();
@@ -31,6 +33,8 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
   let frameWindowCount = 0;
   const between = (range: readonly [number, number]) => range[0] + random() * (range[1] - range[0]);
 
+  function path(start:Point,end:Point){return Array.from({length:97},(_,i)=>meteorPosition(start,end,i/96));}
+  function sample(points:Point[],progress:number){const at=Math.max(0,Math.min(1,progress))*(points.length-1),i=Math.min(points.length-2,Math.floor(at)),f=at-i;return {x:points[i].x+(points[i+1].x-points[i].x)*f,y:points[i].y+(points[i+1].y-points[i].y)*f};}
   function resize() {
     geometry = getSceneGeometry(root.clientWidth, root.clientHeight);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -70,6 +74,11 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
       const tint = starRandom() < 0.3 ? "#9eb6ca" : "#d6e1e9";
       stars.push({ x, y, radius: 0.25 + pigment * 0.95, alpha: 0.08 + pigment * 0.64, tint, phase: starRandom() * Math.PI * 2, speed: 0.0003 + starRandom() * 0.0004, twinkle: starRandom() < SCENE.stars.twinkleFraction });
     }
+    if(typeof OffscreenCanvas!=="undefined"){
+      staticStars=new OffscreenCanvas(canvas.width,canvas.height);const paint=staticStars.getContext("2d");
+      if(paint){paint.setTransform(dpr,0,0,dpr,0,0);for(const star of stars)if(!star.twinkle){paint.globalAlpha=star.alpha*SCENE.stars.opacity;paint.fillStyle=star.tint;paint.beginPath();paint.arc(star.x,star.y,star.radius,0,Math.PI*2);paint.fill();}}
+      if(!headLight){headLight=new OffscreenCanvas(32,32);const light=headLight.getContext("2d");if(light){const glow=light.createRadialGradient(16,16,0,16,16,16);glow.addColorStop(0,"#f0f6ffdf");glow.addColorStop(.12,"#c6e5ff9c");glow.addColorStop(.4,"#87bdd524");glow.addColorStop(1,"#87bdd500");light.fillStyle=glow;light.fillRect(0,0,32,32);}}
+    }
     // Resize never leaves meteors travelling to stale screen coordinates.
     meteors.length = 0;
     impacts.length = 0;
@@ -90,14 +99,14 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
       x: Math.max(18, Math.min(geometry.width - 18, target.x + direction * horizontal)),
       y: Math.max(50, target.y - (geometry.mobile ? 280 : 340) - random() * 110),
     };
-    meteors.push({ start, end: { x: target.x, y: target.y }, born: time, duration: between(SCENE.meteors.duration), length: geometry.mobile ? 58 : 95, brightness: 0.94, target: id });
+    meteors.push({ start, end: { x: target.x, y: target.y }, born: time, duration: between(SCENE.meteors.duration), length: geometry.mobile ? 58 : 95, brightness: 0.94, points:path(start,target), target: id });
   }
 
   function spawnAmbient() {
     const start = { x: geometry.width * (0.16 + random() * 0.7), y: geometry.height * (0.07 + random() * 0.3) };
     const endX = Math.max(12, Math.min(geometry.width - 12, start.x - (geometry.mobile ? 90 : 170) - random() * 130));
     const end = { x: endX, y: Math.min(start.y + 100 + random() * 160, ridgeYAt(endX, geometry.ridge) - 65) };
-    meteors.push({ start, end, born: time, duration: between(SCENE.meteors.duration), length: 40 + random() * 65, brightness: 0.35 + random() * 0.45 });
+    meteors.push({ start, end, born: time, duration: between(SCENE.meteors.duration), length: 40 + random() * 65, brightness: 0.35 + random() * 0.45, points:path(start,end) });
   }
 
   function arrive(meteor: Meteor) {
@@ -118,7 +127,9 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
     const skyX = Math.sin(time / 65_000) * 30;
     const skyY = (Math.cos(time / 85_000) - 1) * 4;
     ctx.clearRect(0, 0, geometry.width, geometry.height);
+    if(staticStars)ctx.drawImage(staticStars,skyX*.35,skyY*.35,geometry.width,geometry.height);
     for (const star of stars) {
+      if(staticStars&&!star.twinkle)continue;
       const x = star.x + skyX * 0.35;
       const y = star.y + skyY * 0.35;
       if (y >= ridgeYAt(x, geometry.ridge) - 14) continue;
@@ -133,22 +144,22 @@ export function createSkyEngine(canvas: HTMLCanvasElement, root: HTMLElement, na
     for (let i = meteors.length - 1; i >= 0; i--) {
       const meteor = meteors[i];
       const progress = (time - meteor.born) / meteor.duration;
-      if (progress >= 1) {
-        arrive(meteor);
-        meteors.splice(i, 1);
-        continue;
-      }
-      const head = meteorPosition(meteor.start, meteor.end, progress);
+      if(progress>=1&&!meteor.arrived){arrive(meteor);meteor.arrived=true;}
+      if(progress>=1.18){meteors.splice(i,1);continue;}
+      const head = sample(meteor.points,progress);
       const distance = Math.hypot(meteor.end.x-meteor.start.x,meteor.end.y-meteor.start.y);
-      const tail = meteorPosition(meteor.start,meteor.end,Math.max(0,progress-Math.min(.24,meteor.length/Math.max(1,distance))));
-      const fade = Math.min(1, progress * 7) * (meteor.target ? 1 : Math.min(1, (1 - progress) * 5));
+      const span=Math.min(.24,meteor.length/Math.max(1,distance));
+      const tail = sample(meteor.points,Math.max(0,progress-span));
+      const fade = Math.min(1,progress/.13)*Math.max(0,Math.min(1,(1.18-progress)/.26));
       const gradient = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
       gradient.addColorStop(0, "rgba(191,204,212,0)");
       gradient.addColorStop(0.72, `rgba(197,213,228,${0.3 * fade * meteor.brightness})`);
       gradient.addColorStop(1, `rgba(227,237,247,${fade * meteor.brightness})`);
       ctx.strokeStyle = gradient;
       ctx.lineWidth = 1.05;
-      ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
+      ctx.beginPath();ctx.moveTo(tail.x,tail.y);
+      for(let j=1;j<=10;j++){const point=sample(meteor.points,Math.max(0,progress-span+span*j/10));ctx.lineTo(point.x,point.y);}ctx.stroke();
+      if(headLight){ctx.globalAlpha=fade*meteor.brightness*.6;ctx.drawImage(headLight,head.x-8,head.y-8,16,16);ctx.globalAlpha=1;}
       ctx.fillStyle = `rgba(228,239,247,${fade * meteor.brightness})`;
       ctx.beginPath(); ctx.arc(head.x, head.y, 1.25, 0, Math.PI * 2); ctx.fill();
     }

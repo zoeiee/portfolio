@@ -1,5 +1,7 @@
 # Targeted mountain-world repair
 
+This records the earlier repair. Its colour curves and compositor aurora have since been superseded by [WINTER-NIGHT.md](WINTER-NIGHT.md); panoramic geometry and scroll-boundary repairs remain in place.
+
 Checkpoint: `checkpoint/before-targeted-mountain-repair-20261210`.
 
 ## Painting and continuity

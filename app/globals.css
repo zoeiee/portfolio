@@ -4,11 +4,11 @@
   color-scheme: dark;
   --ivory: #e9eced;
   --muted: #acbbc9;
-  --night: #0c1927;
-  /* Separate colour curves preserve black/white anchors and painted modelling. */
-  --surface-paint-filter: url("#landscape-mountain-tone");
-  --cloud-paint-filter: url("#landscape-cloud-tone");
-  --sky-paint-filter: url("#landscape-sky-tone");
+  --night: #11152f;
+  /* Local paint colours are baked into derived assets, independently of sky light. */
+  --surface-paint-filter: none;
+  --cloud-paint-filter: none;
+  --sky-paint-filter: grayscale(1) brightness(.55);
   --surface-vignette-opacity: 0.55;
   --surface-shade-opacity: 0.52;
   --mineral-paint-filter: brightness(1.10) contrast(0.98) saturate(1.025);
@@ -42,8 +42,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .scene-content { transition: opacity 1.2s ease; }
 .landing-scene[data-journey="active"] .scene-content { opacity: 0; }
 .landscape { z-index: -1; overflow: hidden; pointer-events: none; }
-.landscape-tone-definitions { position:absolute;overflow:hidden;pointer-events:none; }
-.sky-foundation { position: absolute; inset: 0; background: linear-gradient(180deg, #142c4b 0%, #294e76 70%, #19344f 100%); }
+.sky-foundation { position: absolute; inset: 0; background:linear-gradient(180deg,#11152f 0%,#222b55 58%,#354978 82%,#443750 100%); }
 .mountain-photograph {
   position: absolute; max-width: none; width: var(--photo-width); height: var(--photo-height);
   left: var(--photo-left); top: var(--photo-top); display: block; object-fit: fill;
@@ -73,7 +72,7 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   animation: painted-cloud-drift 105s ease-in-out infinite alternate;
   will-change: transform;
 }
-.cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #07152624 0%, transparent 45%, transparent 78%, #02081118 100%); }
+.cloud-atmosphere { position: absolute; inset: 0; background: linear-gradient(180deg, #19182f14 0%, transparent 45%, transparent 78%, #11152f14 100%); }
 .photographic-moon {
   position: absolute; width: 40px; height: 40px; left: var(--moon-x); top: var(--moon-y); transform: translate(-50%, -50%);
   background-size: calc(var(--photo-width) * var(--moon-texture-scale)) calc(var(--photo-height) * var(--moon-texture-scale));
@@ -84,8 +83,8 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
   position: absolute; left: var(--moon-x); top: var(--moon-y); width: 65px; height: 65px;
   transform: translate(-50%, -50%); background: radial-gradient(circle, #cedeee40, #b9c8d215 14%, transparent 67%); border-radius: 50%;
 }
-.scene-vignette { opacity: var(--surface-vignette-opacity); position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 37%, transparent 25%, #02091430 78%, #02070d55 115%); }
-.landscape-shade { opacity: var(--surface-shade-opacity); position: absolute; inset: 0; background: linear-gradient(180deg, #030b111c 0%, transparent 18%, transparent 83%, #01040985 100%); }
+.scene-vignette { opacity: var(--surface-vignette-opacity); position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 37%, transparent 25%, #09091930 78%, #08081755 115%); }
+.landscape-shade { opacity: var(--surface-shade-opacity); position: absolute; inset: 0; background: linear-gradient(180deg, #1112271c 0%, transparent 18%, transparent 83%, #07081585 100%); }
 .starfield-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
 .scene-header { position: absolute; inset: 40px 48px auto; display: flex; justify-content: flex-end; align-items: center; z-index: 4; }
@@ -192,15 +191,17 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 /* Slow motion stays on compositor layers; no inherited per-frame CSS writes. */
 @keyframes painted-sky-drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(30px,-6px,0); } }
 @keyframes painted-cloud-drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(24px,3px,0); } }
-.aurora-sky { position:absolute;inset:0;pointer-events:none;opacity:.64;overflow:hidden; }
-.aurora-sky svg { width:100%;height:100%;display:block; }
-.aurora-ribbon { position:absolute;inset:0;transform-origin:0 0;will-change:transform,opacity;animation:aurora-flow 24s ease-in-out infinite alternate; }
-@keyframes aurora-flow {
-  0% { transform:translate3d(-12px,0,0) scaleY(.96);opacity:.48; }
-  50% { transform:translate3d(9px,-9px,0) scaleY(1.04);opacity:.82; }
-  100% { transform:translate3d(25px,5px,0) scaleY(.99);opacity:.58; }
-}
-.landing-scene[data-motion="paused"] :is(.painted-sky-motion,.painted-clouds-motion,.aurora-ribbon),
-.landing-scene[data-sky-hidden] :is(.painted-sky-motion,.painted-clouds-motion,.aurora-ribbon),
-.landing-scene[data-journey] > .scene-content :is(.painted-sky-motion,.painted-clouds-motion,.aurora-ribbon) { animation-play-state:paused; }
-@media(prefers-reduced-motion:reduce) { .painted-sky-motion,.painted-clouds-motion,.aurora-ribbon { animation:none; } }
+.aurora-sky { position:absolute;inset:0;pointer-events:none;z-index:4; }
+.aurora-canvas { position:absolute;inset:0;width:100%;height:100%;display:block; }
+/* One explicit paint order also applies to the continuous My Works surface. */
+.sky-foundation { z-index:0; }
+.photographic-stars { z-index:1;mix-blend-mode:screen; }
+.mountain-photograph { z-index:3; }
+.painted-clouds { z-index:5; }
+.cloud-atmosphere { z-index:6; }
+.photographic-moon,.moon-halo { z-index:7; }
+.scene-vignette,.landscape-shade { z-index:8; }
+.landing-scene[data-motion="paused"] :is(.painted-sky-motion,.painted-clouds-motion),
+.landing-scene[data-sky-hidden] :is(.painted-sky-motion,.painted-clouds-motion),
+.landing-scene[data-journey] > .scene-content :is(.painted-sky-motion,.painted-clouds-motion) { animation-play-state:paused; }
+@media(prefers-reduced-motion:reduce) { .painted-sky-motion,.painted-clouds-motion { animation:none; } }

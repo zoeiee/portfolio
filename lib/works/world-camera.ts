@@ -50,25 +50,25 @@ export class WorldCamera {
       Object.assign(layer.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",background:paint});
     }
     const sky=copy.querySelector<HTMLElement>(".photographic-stars")!,skyPaint=copy.querySelector<HTMLElement>(".painted-sky-motion")!;
-    Object.assign(sky.style,{left:"-3000px",right:"-3000px",clipPath:"none",zIndex:"0"});
+    Object.assign(sky.style,{left:"-3000px",right:"-3000px",clipPath:"none"});
     const textureWidth=Math.max(size.width+80,innerHeight*2.2);
     Object.assign(skyPaint.style,{backgroundSize:`${textureWidth}px auto`,backgroundPosition:`${3000+(size.width+80-textureWidth)*.52}px 0px`,backgroundRepeat:"repeat-x"});
     const photograph=copy.querySelector<HTMLElement>(".mountain-photograph")!;
-    Object.assign(photograph.style,{zIndex:"1",visibility:"hidden",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});
+    Object.assign(photograph.style,{visibility:"hidden",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});
     const clouds=copy.querySelector<HTMLElement>(".painted-clouds")!;
-    clouds.style.zIndex="2";
+    clouds.style.zIndex="5";
     // An actual panoramic outpaint fills the extra world coordinates. The
     // unchanged original is copied losslessly into its centre; one paint layer
     // prevents a compositing seam. The original DOM rectangle stays registered.
     const panorama=document.createElement("img");panorama.src=SURFACE_PANORAMA;panorama.alt="";panorama.className="surface-panorama";
     const photoStyle=getComputedStyle(source.querySelector<HTMLElement>(".mountain-photograph")!);
     const box=surfacePanoramaRect({left:parseFloat(photoStyle.left),top:parseFloat(photoStyle.top),width:parseFloat(photoStyle.width),height:parseFloat(photoStyle.height)});
-    Object.assign(panorama.style,{width:`${box.width}px`,height:`${box.height}px`,left:`${box.left}px`,top:`${box.top}px`,zIndex:"1",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});
+    Object.assign(panorama.style,{width:`${box.width}px`,height:`${box.height}px`,left:`${box.left}px`,top:`${box.top}px`,zIndex:"3",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});
     photograph.before(panorama);
-    const aurora=copy.querySelector<HTMLElement>(".aurora-sky");if(aurora)aurora.style.zIndex="1";
-    for(const selector of [".photographic-moon",".moon-halo"])copy.querySelector<HTMLElement>(selector)!.style.zIndex="3";
+    const aurora=copy.querySelector<HTMLElement>(".aurora-sky");if(aurora)Object.assign(aurora.style,{left:`${box.left}px`,width:`${box.width}px`,height:`${size.height}px`,right:"auto",bottom:"auto"});
+    for(const selector of [".photographic-moon",".moon-halo"])copy.querySelector<HTMLElement>(selector)!.style.zIndex="7";
     const vignette=copy.querySelector<HTMLElement>(".scene-vignette")!;
-    Object.assign(vignette.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",maskImage:"none",background:`radial-gradient(ellipse ${size.width*Math.SQRT1_2}px ${size.height*.63*Math.SQRT2}px at ${3000+size.width*.5}px ${size.height*.37}px,transparent 25%,#02091430 78%,#02070d55 115%)`});
+    Object.assign(vignette.style,{left:"-3000px",right:"-3000px",bottom:"-3000px",maskImage:"none",background:`radial-gradient(ellipse ${size.width*Math.SQRT1_2}px ${size.height*.63*Math.SQRT2}px at ${3000+size.width*.5}px ${size.height*.37}px,transparent 25%,#09091930 78%,#08081755 115%)`});
     Object.assign(this.surface.style,{left:`${-home.x/home.scale}px`,top:`${-home.y/home.scale}px`,width:`${size.width}px`,height:`${size.height}px`,transform:`scale(${1/home.scale})`});
     this.surface.replaceChildren(copy);syncSkyMotion(source,copy);
     // Reuse the frozen original star frame as well as the exact photo/layers.

@@ -1,7 +1,7 @@
 import { WORKS_PROJECTS, type Project, type ProjectContent } from "../../data/projects.ts";
 
 export const SECTION = { width: 1800, height: 1125, entryMs: 3200, travelMs: 1800, depthMs: 740, exitMs: 2400 } as const;
-export const SURFACE_PANORAMA = "/images/works/surface-panorama.webp";
+export const SURFACE_PANORAMA = "/images/works/surface-winter-palette.webp";
 export const GEOLOGY_ART = "/images/works/underground-continuous.webp";
 /** The unchanged homepage photograph has one permanent position in this world.
  * Its screen rectangle gives the inverse camera for HOME_VIEW at any size. */
