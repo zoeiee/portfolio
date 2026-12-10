@@ -1,13 +1,14 @@
-# Shared midnight-blue lighting
+# Shared fresh-blue tonal clarity
 
-This refinement changes no image files. The original mountain asset, its silhouettes, placement and textures remain byte-for-byte unchanged.
+The original mountain and sky assets, framing, silhouettes, texture, typography and camera system are unchanged. No replacement artwork is generated. The underground treatment and its warm practical light sources retain their existing settings.
 
-The shared treatment lives in `app/globals.css`:
+`LandscapeToneDefinitions` supplies two static sRGB colour responses:
 
-- `--surface-paint-filter`: a small midtone lift, richer existing blues and slightly reduced contrast to open the deepest shadows.
-- `--surface-vignette-opacity` and `--surface-shade-opacity`: less darkening at the scenic edges and foreground, revealing slopes without brightening the sky indiscriminately.
-- `--mineral-paint-filter`: a complementary restrained lift for underground stone, preserving mineral variation and the warm practical cave lights.
+- The mountain curve opens existing coloured shadows and midtones while anchoring black at zero and white at one. Its slightly different RGB responses reveal the source's slate, blue and quieter neutral planes. A restrained mountain-only chroma adjustment preserves colour information. There is no pale shadow-floor offset or lowered-contrast grey wash.
+- The sky has a separate blue-biased response that makes the existing paint clearer and more luminous. Each channel retains white at one, with only a very small dark-blue floor. The moon, procedural star field, shooting-star logic and animation timings are untouched.
 
-Both the fixed mountain image and the drifting painted cloud layer use the same surface treatment. The continuous-world camera reuses those actual elements and their computed CSS custom properties; it has no separate surface colour filter. Extended atmospheric gradients read the original computed paint rather than maintaining an independently configured palette. Typography, moon lighting, star generation and shooting-star timing are untouched.
+The definitions live outside `.scene-content`, so the continuous-world camera's existing scene clone resolves the same filter IDs throughout travel and return. It does not duplicate definitions or maintain an independent palette. Both the fixed mountain image and moving cloud paint use the same surface curve; the sky alone uses the sky curve. Colour transforms are computed by the browser without React animation updates.
 
-No uniform blue overlay, new glow, light source, blur, replacement illustration or animation is introduced by this colour adjustment. Matching desktop and mobile before/after screenshots and the full camera traversal are verified in local QA.
+The CSS custom properties and original atmospheric gradients in `app/globals.css` remain the shared control point. The sky-foundation colours are fresher blue, and existing dark edge/foreground shading is reduced moderately. These are secondary to selective tonal modelling; global brightness, desaturation and flattened contrast are not used as the main correction. No new glow, blur, shape, layer animation or uniform colour overlay is introduced.
+
+Checkpoint `checkpoint/before-fresh-blue-20261210` preserves the restored pre-correction design. Desktop/mobile comparisons, camera continuity, chamber navigation, frame timing and production checks verify the implementation.
