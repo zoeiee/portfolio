@@ -61,7 +61,11 @@ export class WorldCamera {
     // An actual panoramic outpaint fills the extra world coordinates. The
     // unchanged original is copied losslessly into its centre; one paint layer
     // prevents a compositing seam. The original DOM rectangle stays registered.
-    const panorama=document.createElement("img");panorama.src=SURFACE_PANORAMA;panorama.alt="";panorama.className="surface-panorama";
+    // Keep the decoded panorama when measurements change during a flight.
+    // Replacing it with a fresh img can expose an undecoded surface for a frame.
+    const panorama=this.surface.querySelector<HTMLImageElement>(".surface-panorama")??document.createElement("img");
+    if(panorama.getAttribute("src")!==SURFACE_PANORAMA)panorama.src=SURFACE_PANORAMA;
+    panorama.alt="";panorama.className="surface-panorama";
     const photoStyle=getComputedStyle(source.querySelector<HTMLElement>(".mountain-photograph")!);
     const box=surfacePanoramaRect({left:parseFloat(photoStyle.left),top:parseFloat(photoStyle.top),width:parseFloat(photoStyle.width),height:parseFloat(photoStyle.height)});
     Object.assign(panorama.style,{width:`${box.width}px`,height:`${box.height}px`,left:`${box.left}px`,top:`${box.top}px`,zIndex:"5",maskImage:"linear-gradient(to bottom,transparent 0%,transparent 25%,#000 43%,#000 100%)"});

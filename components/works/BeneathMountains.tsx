@@ -35,6 +35,7 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
   const [route,setRoute]=useState<WorksRoute>(()=>readWorksRoute(location.hash));
   const routeRef=useRef(route);
   const [phase,setPhase]=useState<Phase>("preparing");
+  const [assetsReady,setAssetsReady]=useState(false);
   const [travelling,setTravelling]=useState(false), [error,setError]=useState(false), [attempt,setAttempt]=useState(0);
   const [view,setView]=useState({width:0,height:0});
   const [home,setHome]=useState<Pose>({x:0,y:0,scale:1});
@@ -89,10 +90,10 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
     let disposed=false;
     void preloadMountains().then(()=>{
       if(disposed||leaving.current)return;
-      if(direct)arrive();else setPhase("entering");
+      setAssetsReady(true);
     }).catch(()=>{if(!disposed)setError(true);});
     return()=>{disposed=true;};
-  },[arrive,attempt,direct]);
+  },[attempt]);
 
   useLayoutEffect(()=>{
     world.current=new WorldCamera(root.current!,viewport.current!,camera.current!,surface.current!,chambers);
@@ -120,14 +121,24 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
   },[mapScale,reduced,worldHeight]);
 
   useLayoutEffect(()=>{
-    if(!view.width||!world.current||(leaving.current&&phase!=="returning"))return;
+    if(!assetsReady||!view.width||!world.current||(leaving.current&&phase!=="returning"))return;
     if(!initialFrame.current){
       initialFrame.current=true;
       if(view.width<700)viewport.current!.scrollLeft=Math.max(0,700*mapScale-view.width*.5);
       pan.current={x:viewport.current!.scrollLeft,y:viewport.current!.scrollTop};
     }
     world.current.configure(view,home,mapScale,phase==="entering");
-    if(phase==="preparing")return;
+    // Reveal only after decoded artwork and the measured surface share a camera.
+    // A fulfilled preload can otherwise outrun the first ResizeObserver delivery.
+    if(phase==="preparing"){
+      let disposed=false;
+      const images=[...root.current!.querySelectorAll<HTMLImageElement>(".mountain-camera img")];
+      void Promise.all(images.map(image=>image.decode())).then(()=>{
+        if(disposed||leaving.current)return;
+        if(direct)arrive();else setPhase("entering");
+      }).catch(()=>{if(!disposed)setError(true);});
+      return()=>{disposed=true;};
+    }
     if(phase==="returning"){
       world.current.returnHome(reduced,Boolean(routeRef.current.project),()=>{if(alive.current)onExit();});return;
     }
@@ -152,7 +163,7 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
     };
     if(changed||world.current.moving)world.current.travel(route,reduced,inside,complete);
     else {world.current.settle(route);const frame=requestAnimationFrame(complete);return()=>cancelAnimationFrame(frame);}
-  },[arrive,home,mapScale,onExit,path,phase,reduced,route,view]);
+  },[arrive,assetsReady,direct,home,mapScale,onExit,path,phase,reduced,route,view]);
 
   useEffect(()=>{
     const locationChanged=()=>{
@@ -194,7 +205,7 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
       <button onClick={()=>{if(phase!=="open")exit();else up();}}>{route.project ? "← Back" : "← Home"}</button>
     </header>
     <h2 className="sr-only" id="works-dialog-title" ref={mapHeading} tabIndex={-1}>My Works</h2>
-    {route.project&&<ChamberInterior project={route.project} layer={route.layer} active={projectActive} variant={chamber?.variant??0} onLayer={id=>navigate({project:route.project,layer:id},route.layer!=="overview"?"replace":"push")}/>}
+    {route.project&&<ChamberInterior project={route.project} active={projectActive} variant={chamber?.variant??0}/>}
     {error&&<div className="geology-error" role="alert"><p>The mountain illustration couldn’t be loaded.</p><button onClick={()=>{setError(false);setAttempt(value=>value+1);}}>Try again</button><button onClick={()=>exit()}>← Home</button></div>}
     <span className="sr-only" role="status" aria-live="polite">{phase!=="open"?"Opening the mountain cross-section.":travelling?route.project?`Entering ${route.project.title}.`:"Returning to the mountain section.":route.project?`${route.project.title}. ${route.layer}. Escape returns one level.`:"Two project chambers. Explore the mountain section. Escape returns home."}</span>
   </section>;
