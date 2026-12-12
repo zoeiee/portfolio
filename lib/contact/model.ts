@@ -1,31 +1,28 @@
-export type ContactView={width:number;height:number};
 export type ContactPoint={x:number;y:number};
+export type ContactStage="homepage"|"star"|"journey"|"reveal"|"open"|"returning";
 export const CONTACT_SCENE={
-  image:"/images/contact/cabin-clearing-v1.webp",width:1536,height:1024,
-  window:{x:1136,y:756},chimney:{x:1184,y:316},
-  portrait:{image:"/images/contact/cabin-clearing-portrait-v1.webp",width:1024,height:1536,window:{x:642,y:1286},chimney:{x:688,y:869}},
-  entryMs:2800,exitMs:2100,
+  image:"/images/contact/uploaded-winter-cabin.png",width:540,height:268,
+  window:{x:137,y:203},
+  timing:{star:1200,journey:2800,reveal:3800,arrival:4500,return:1150},
 } as const;
-export const isContactPortrait=(view:ContactView)=>view.height/view.width>=1.12;
-export const contactPainting=(view:ContactView)=>isContactPortrait(view)?CONTACT_SCENE.portrait:CONTACT_SCENE;
-export function contactArtFrame(view:ContactView) {
-  const painting=contactPainting(view),aspect=painting.width/painting.height,portrait=isContactPortrait(view);
-  const height=portrait?view.width/aspect:view.width/view.height>2?view.height*1.08:Math.max(view.height,view.width/aspect);
-  const width=height*aspect;
-  return {left:portrait?0:view.width/view.height>2?view.width-width:(view.width-width)/2,top:view.height-height,width,height};
+export const clamp=(n:number)=>Math.max(0,Math.min(1,n));
+export const smooth=(start:number,end:number,value:number)=>{const p=clamp((value-start)/(end-start));return p*p*(3-2*p);};
+export const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+const point=(a:ContactPoint,b:ContactPoint,t:number)=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)});
+export function starPath(t:number,origin:ContactPoint,view:{width:number;height:number}) {
+  const p=clamp(t/CONTACT_SCENE.timing.star),a={x:Math.min(view.width*.92,origin.x+view.width*.3),y:view.height*.1},b={x:Math.min(view.width*.94,origin.x+view.width*.19),y:origin.y*.38};
+  return {x:(1-p)**2*a.x+2*(1-p)*p*b.x+p*p*origin.x,y:(1-p)**2*a.y+2*(1-p)*p*b.y+p*p*origin.y};
 }
-export type ContactBounds={left:number;top:number;width:number;height:number};
-/** The moving backdrop must continue to cover every edge of the viewport. */
-export function contactBackdropPose(view:ContactView,origin:ContactPoint,bounds:ContactBounds={left:0,top:0,...view}) {
-  const scale=1.13;
-  const left=origin.x+(bounds.left-origin.x)*scale,right=origin.x+(bounds.left+bounds.width-origin.x)*scale;
-  const top=origin.y+(bounds.top-origin.y)*scale,bottom=origin.y+(bounds.top+bounds.height-origin.y)*scale;
-  return {scale,x:Math.max(view.width+1-right,Math.min(-1-left,-view.width*.012)),y:Math.max(view.height+1-bottom,Math.min(-1-top,-view.height*.055))};
-}
-export function contactApproach(view:ContactView,origin:ContactPoint,bounds?:ContactBounds) {
-  const painting=contactPainting(view),frame=contactArtFrame(view),window={x:frame.left+frame.width*painting.window.x/painting.width,y:frame.top+frame.height*painting.window.y/painting.height};
-  const pose=contactBackdropPose(view,origin,bounds);
-  return {painting,frame,window,from:`translate3d(${origin.x-window.x}px,${origin.y-window.y}px,0) scale(.065)`,
-    backdrop:`translate3d(${pose.x}px,${pose.y}px,0) scale(${pose.scale})`};
+/** The picture never scales or pans. The star, foreground planes and reveal
+ * share these story beats; the window is measured from the actual image. */
+export function contactFrame(t:number,origin:ContactPoint,window:ContactPoint,view:{width:number;height:number}) {
+  const timing=CONTACT_SCENE.timing;
+  const stage:ContactStage=t<timing.star?"star":t<timing.journey?"journey":t<timing.reveal?"reveal":t<timing.arrival?"reveal":"open";
+  const anchor=point(origin,window,smooth(timing.star,3200,t));
+  return {stage,labels:1-smooth(0,700,t),reveal:smooth(timing.journey,timing.reveal,t),copy:smooth(timing.reveal,timing.arrival,t),
+    snow:smooth(1050,1900,t),far:smooth(950,1500,t)*(1-smooth(2850,3750,t)),near:smooth(1500,1900,t)*(1-smooth(3550,4050,t)),
+    farX:mix(36,-100,smooth(1100,3800,t)),nearX:mix(view.width*1.08,-view.width*1.65,smooth(1550,4000,t)),
+    star:{point:t<timing.star?starPath(t,origin,view):anchor,warm:smooth(650,timing.star,t),alpha:(t>0?1:0)*(1-smooth(3370,3800,t)),trail:1-smooth(790,timing.star,t)},
+  };
 }
 export const contactSeed=(value:number)=>{const n=Math.sin(value*127.1+311.7)*43758.5453;return n-Math.floor(n);};

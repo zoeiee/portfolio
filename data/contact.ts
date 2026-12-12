@@ -2,6 +2,8 @@
  * The temporary résumé route is available on localhost in development only.
  * To publish an approved PDF later, set resumePdf and resumePreviewOnly:false. */
 export const CONTACT = {
+  name: "Aditi Jha",
+  resumePreview: "/local-resume-preview.png",
   email: "aditi.jha.workdesk@gmail.com",
   linkedinUrl: "https://www.linkedin.com/in/aditi-jha-335048378/",
   githubUrl: "https://github.com/zoeiee",
@@ -10,6 +12,8 @@ export const CONTACT = {
 } satisfies ContactDetails;
 
 export type ContactDetails = {
+  name?: string;
+  resumePreview?: string | null;
   email: string | null;
   linkedinUrl: string | null;
   githubUrl: string | null;
@@ -32,9 +36,9 @@ function resumeLink(value: string | null) {
 export function contactLinks(details: ContactDetails, previewResumeAvailable = false) {
   const email = emailAddress(details.email);
   return [
-    { id:"email",label:"Email",href:email?`mailto:${encodeURIComponent(email).replace("%40","@")}`:null,external:false },
-    { id:"linkedin",label:"LinkedIn",href:webLink(details.linkedinUrl),external:true },
-    { id:"github",label:"GitHub",href:webLink(details.githubUrl),external:true },
-    { id:"resume",label:"Résumé",href:!details.resumePreviewOnly||previewResumeAvailable?resumeLink(details.resumePdf):null,external:true },
+    { id:"email",label:"Email",text:email,href:email?`mailto:${encodeURIComponent(email).replace("%40","@")}`:null,external:false },
+    { id:"linkedin",label:"LinkedIn",text:details.linkedinUrl?.replace(/^https?:\/\/(?:www\.)?/,""),href:webLink(details.linkedinUrl),external:true },
+    { id:"github",label:"GitHub",text:details.githubUrl?.replace(/^https?:\/\/(?:www\.)?/,""),href:webLink(details.githubUrl),external:true },
+    { id:"resume",label:"Résumé",text:"Open PDF",href:!details.resumePreviewOnly||previewResumeAvailable?resumeLink(details.resumePdf):null,external:true },
   ].flatMap(link=>link.href?[{...link,href:link.href}]:[]);
 }

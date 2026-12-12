@@ -1,15 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { CONTACT, contactLinks } from "../data/contact.ts";
-import { contactApproach, contactArtFrame, contactBackdropPose, contactPainting } from "./contact/model.ts";
+import { CONTACT_SCENE, contactFrame, starPath } from "./contact/model.ts";
 import { localResumeAllowed } from "./contact/resume-policy.ts";
 
-test("Contact Me uses the supplied destinations and hides the unapproved résumé in production",()=>{
+test("Contact Me displays the supplied destinations and hides the unapproved résumé in production",()=>{
   assert.deepEqual(contactLinks(CONTACT).map(({id,href})=>({id,href})),[
     {id:"email",href:"mailto:aditi.jha.workdesk@gmail.com"},
     {id:"linkedin",href:"https://www.linkedin.com/in/aditi-jha-335048378/"},
     {id:"github",href:"https://github.com/zoeiee"},
   ]);
+  assert.deepEqual(contactLinks(CONTACT).map(link=>link.text),[CONTACT.email,"linkedin.com/in/aditi-jha-335048378/","github.com/zoeiee"]);
   assert.equal(contactLinks(CONTACT,true).at(-1)?.href,"/local-resume.pdf");
   assert.equal(contactLinks({...CONTACT,resumePreviewOnly:false,resumePdf:"/documents/approved-resume.pdf"}).at(-1)?.href,"/documents/approved-resume.pdf");
 });
@@ -17,32 +20,24 @@ test("Contact configuration rejects invalid email, unsafe links and non-PDF docu
   assert.deepEqual(contactLinks({...CONTACT,email:"name@example.com\r\nBcc:other@example.com",githubUrl:"javascript:alert(1)",linkedinUrl:"not a URL",resumePdf:"/missing-document.html"},true),[]);
   assert.equal(contactLinks({...CONTACT,resumePreviewOnly:false,resumePdf:"//example.com/private.pdf"}).some(link=>link.id==="resume"),false);
 });
-test("the temporary résumé is restricted to loopback development, even if deployed with its path configured",()=>{
+test("the temporary résumé and its preview are restricted to loopback development",()=>{
   for(const host of ["127.0.0.1","localhost","[::1]"])assert(localResumeAllowed("development",host));
   for(const environment of ["production","test",undefined])assert(!localResumeAllowed(environment,"127.0.0.1"));
   for(const host of ["example.com","localhost.example.com","192.168.1.8"])assert(!localResumeAllowed("development",host));
 });
-test("the cabin window starts at the mountain marker without stretching the painting",()=>{
-  for(const view of [{width:1440,height:900},{width:390,height:844},{width:820,height:1180},{width:844,height:390}]){
-    const origin={x:view.width*.63,y:view.height*.72},flight=contactApproach(view,origin),frame=contactArtFrame(view),painting=contactPainting(view);
-    assert(Math.abs(frame.width/frame.height-painting.width/painting.height)<1e-9);
-    assert(flight.window.x>0&&flight.window.x<view.width&&flight.window.y>0&&flight.window.y<view.height);
-    const match=flight.from.match(/translate3d\(([^p]+)px,([^p]+)px/)!;
-    assert(Math.abs(flight.window.x+Number(match[1])-origin.x)<1e-8);
-    assert(Math.abs(flight.window.y+Number(match[2])-origin.y)<1e-8);
-  }
+test("Contact uses the exact uploaded cabin bytes without a generated or colour-graded replacement",()=>{
+  const bytes=readFileSync(new URL(`../public${CONTACT_SCENE.image}`,import.meta.url));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),"b76f2098a109668ebc0bad08ec32d940f3d05e3d863e396e4f07c746f9b63180");
 });
-test("the same mountain backdrop covers the viewport at every approach frame, including short scrolled pages",()=>{
-  for(const view of [{width:1920,height:1080},{width:1440,height:900},{width:390,height:844},{width:320,height:568},{width:844,height:390}]){
-    for(const fraction of [.2,.64,.92]){
-      const origin={x:view.width*.63,y:view.height*fraction},bounds={left:0,top:view.height<480?-40:0,width:view.width,height:Math.max(480,view.height)},to=contactBackdropPose(view,origin,bounds);
-      for(let i=0;i<=20;i++){
-        const t=i/20,scale=1+(to.scale-1)*t,x=to.x*t,y=to.y*t;
-        assert(origin.x+(bounds.left-origin.x)*scale+x<=.01);
-        assert(origin.x+(bounds.left+bounds.width-origin.x)*scale+x>=view.width-.01);
-        assert(origin.y+(bounds.top-origin.y)*scale+y<=.01);
-        assert(origin.y+(bounds.top+bounds.height-origin.y)*scale+y>=view.height-.01);
-      }
-    }
-  }
+test("the story follows a star, travels through foreground planes, reveals the cabin and then the details",()=>{
+  const origin={x:900,y:630},window={x:365,y:740},view={width:1440,height:900};
+  assert.deepEqual(starPath(1200,origin,view),origin);
+  assert.equal(contactFrame(600,origin,window,view).stage,"star");
+  assert.equal(contactFrame(1600,origin,window,view).stage,"journey");
+  assert.equal(contactFrame(3100,origin,window,view).stage,"reveal");
+  assert.equal(contactFrame(4500,origin,window,view).stage,"open");
+  assert.equal(contactFrame(1500,origin,window,view).star.trail,0);
+  const journey=contactFrame(2100,origin,window,view);assert(journey.near>0&&journey.far>0);assert.equal(journey.reveal,0);
+  const arrival=contactFrame(4500,origin,window,view);assert.deepEqual(arrival.star.point,window);assert.equal(arrival.star.alpha,0);assert.equal(arrival.reveal,1);assert.equal(arrival.copy,1);assert.equal(arrival.near,0);assert.equal(arrival.far,0);
+  for(const time of [1200,2800,3800]){const before=contactFrame(time-.01,origin,window,view),after=contactFrame(time+.01,origin,window,view);assert(Math.hypot(before.star.point.x-after.star.point.x,before.star.point.y-after.star.point.y)<.1);}
 });
