@@ -1,84 +1,41 @@
-@font-face {
-  font-family: "Contact Notes";
-  src: url('/fonts/notebook/nothing-you-could-do.ttf') format('truetype');
-  font-weight: 400;
-  font-display: swap;
-}
-.landing-scene[data-contact-open] > .scene-content { opacity: 1; }
 .contact-page {
-  position: fixed; inset: 0; z-index: 26; overflow: auto; overscroll-behavior: contain;
-  color: #182d40; background: #e9e6dd; color-scheme: light; outline: none;
-  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  position:fixed;inset:0;z-index:26;overflow:hidden;isolation:isolate;outline:none;
+  color:#cbd2dc;color-scheme:dark;font-family:"Iowan Old Style","Baskerville",Georgia,serif;
 }
-.contact-sheet { position: relative; min-height: 100dvh; overflow: hidden; }
-.contact-page ::selection { background: #afbfc3; color: #182d40; }
-.contact-page a { color: inherit; text-decoration: none; }
-.contact-page :is(a,button):focus-visible { outline: 1.5px dashed #344b60; outline-offset: 6px; border-radius: 0; }
-.contact-back {
-  position: absolute; top: max(34px,env(safe-area-inset-top)); left: 4.7vw;
-  z-index: 2; padding: 8px 0; min-height: 44px; font-size: 17px; line-height: 1.6;
+.contact-page ::selection { background:#556075;color:#f0e6d9; }
+.contact-page a { color:inherit;text-decoration:none; }
+.contact-page button { border:0;border-radius:0;background:none;color:inherit; }
+.contact-page :is(a,button):focus-visible { outline:1px dashed #d8d2c8;outline-offset:6px; }
+.contact-art { position:absolute;opacity:0;pointer-events:none;transform-origin:73.96% 73.83%; }
+.contact-picture { position:absolute;inset:0;display:block; }
+.contact-illustration { position:absolute;inset:0;width:100%;height:100%;max-width:none;display:block;user-select:none; }
+.contact-smoke { position:absolute;left:67.317708%;top:0;width:26.041667%;height:38.085938%;pointer-events:none; }
+.contact-window-light { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:soft-light;opacity:.045;animation:contact-lamplight 7.3s ease-in-out infinite alternate; }
+.contact-window-light-portrait { display:none; }
+@keyframes contact-lamplight { 0%{opacity:.026} 29%{opacity:.055} 61%{opacity:.035} 83%{opacity:.065} 100%{opacity:.04} }
+.contact-beacon { position:absolute;left:0;top:0;width:8px;height:8px;border-radius:50%;background:#e6b77b;box-shadow:0 0 8px 2px #d2a36d66,0 0 19px #d2a36d33;opacity:0;pointer-events:none; }
+.contact-snow { position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none; }
+.contact-back { position:absolute;z-index:4;left:4.7vw;top:max(26px,env(safe-area-inset-top));padding:8px 0;min-height:44px;line-height:1.5;font-size:16px;opacity:1;text-shadow:0 1px 8px #090d1dc0; }
+.contact-back:hover { text-decoration:underline;text-underline-offset:5px; }
+.contact-content { position:absolute;z-index:4;left:11vw;top:28vh;opacity:0;text-shadow:0 1px 10px #080d1ac0; }
+.contact-content h2 { font:400 clamp(54px,5.4vw,84px)/1.08 "Iowan Old Style","Baskerville",Georgia,serif;letter-spacing:-.035em;margin:0 0 24px;outline:none; }
+.contact-content nav { display:flex;flex-direction:column;align-items:flex-start;gap:3px; }
+.contact-content a { display:inline-flex;align-items:baseline;gap:9px;min-height:46px;font-size:23px;line-height:1.75;transition:color 180ms ease; }
+.contact-content a span { font-size:.75em; }
+.contact-content a:hover { color:#e5c49e;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px; }
+.contact-page[data-phase="returning"] :is(.contact-content,.contact-back) { pointer-events:none; }
+.contact-page[data-reduced] .contact-window-light { animation-play-state:paused; }
+.contact-error { position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#11152fbb; }
+.contact-error button { min-height:44px;text-decoration:underline;text-underline-offset:5px; }
+@media(max-width:1000px) { .contact-content { left:9vw;top:27vh; }.contact-content h2 { font-size:59px; }.contact-content a { font-size:22px; }.contact-back { left:6vw; } }
+@media(orientation:portrait) and (max-aspect-ratio: 100/112) {
+  .contact-smoke { left:52.539063%;top:36.002604%;width:39.0625%;height:25.390625%; }
+  .contact-window-light-wide { display:none; }.contact-window-light-portrait { display:block; }
+  .contact-content { left:10vw;top:14vh; }.contact-content h2 { font-size:clamp(49px,7.5vw,68px);margin-bottom:20px; }
+  .contact-content a { min-height:44px;font-size:22px; }.contact-content nav { gap:0; }.contact-back { left:7vw;top:max(18px,env(safe-area-inset-top)); }
 }
-.contact-back:hover { text-decoration: underline; text-underline-offset: 5px; }
-.contact-content { position: relative; z-index: 2; width: fit-content; margin: clamp(126px,18dvh,210px) 0 calc(40dvh + 60px) 18.5vw; }
-.contact-content h2 {
-  margin: 0 0 25px; font: 400 clamp(52px,5.2vw,82px)/1.12 "Iowan Old Style","Palatino Linotype",Georgia,serif;
-  letter-spacing: -.035em; outline: none;
+@media(max-width:390px) and (orientation:portrait) { .contact-content h2 { font-size:49px; }.contact-content a { font-size:21px; } }
+@media(max-height:600px) and (orientation:landscape) {
+  .contact-back { top:12px;left:5vw;font-size:14px; }.contact-content { top:22vh;left:8vw; }.contact-content h2 { font-size:44px;margin-bottom:12px; }.contact-content a { min-height:44px;font-size:20px;line-height:1.6; }.contact-content nav { gap:0; }
 }
-.contact-content ol { padding: 0; margin: 0; list-style: none; }
-.contact-content li { display: flex; align-items: baseline; min-height: 57px; gap: 17px; }
-.contact-number { color: #6d7a7c; font: 16px/1 "Contact Notes",cursive; width: 28px; flex-shrink: 0; }
-.contact-content li:nth-child(2) .contact-number { transform: translateX(2px); }
-.contact-content li a { font-size: clamp(25px,2.2vw,32px); line-height: 1.65; text-decoration-thickness: 1px; text-underline-offset: 7px; }
-.contact-content li a:hover { text-decoration: underline; color: #344b60; }
-.contact-link-arrow { display: inline-block; font-size: .72em; margin-left: 8px; vertical-align: .08em; transition: transform 150ms ease; }
-.contact-content li a:hover .contact-link-arrow { transform: translate(2px,-2px); }
-.contact-copy { border: 0; background: none; padding: 10px 5px; min-height: 44px; min-width: 44px; margin-left: 5px; font: 13px/1.4 "Iowan Old Style",Georgia,serif; color: #52636e; text-decoration: underline; text-decoration-color: #778c974f; text-underline-offset: 4px; }
-.contact-copy:hover { color: #a35946; text-decoration-color: currentColor; }
-.contact-copy-feedback { display: block; height: 25px; max-width: 300px; padding-left: 45px; font: 12px/1.5 "Helvetica Neue",Arial,sans-serif; color: #4b626d; }
-.contact-copy-feedback span { user-select: all; }
-.contact-annotation {
-  position: absolute; left: calc(100% + 94px); top: 114px; width: 160px;
-  font: 19px/1.4 "Contact Notes",cursive; color: #a35946; white-space: nowrap; pointer-events: none;
-}
-.contact-annotation svg { display: block; margin-left: -21px; margin-top: 5px; transform: rotate(4deg); }
-.contact-mountains { position: absolute; z-index: 1; inset: auto 0 0; height: 39dvh; min-height: 270px; pointer-events: none; }
-.contact-mountains svg { width: 100%; height: 100%; display: block; }
-.contact-signature { position: absolute; z-index: 2; inset: auto 4.7vw max(24px,env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; line-height: 1.5; color: #344b60; }
-.contact-signature span:first-child { font-size: 19px; }
-@media (min-width:1800px) {
-  .contact-content { margin-left: 20vw; }
-  .contact-annotation { left: calc(100% + 125px); top: 125px; }
-}
-@media (max-width:900px) {
-  .contact-back { left: 6vw; }
-  .contact-content { margin-left: 16vw; margin-top: clamp(126px,19dvh,190px); }
-  .contact-annotation { left: calc(100% + 43px); width: 140px; font-size: 17px; }
-  .contact-mountains { height: 34dvh; }
-  .contact-signature { left: 6vw; right: 6vw; }
-}
-@media (max-width:600px) {
-  .contact-sheet { min-height: max(100dvh,700px); }
-  .contact-back { left: 7vw; top: max(22px,env(safe-area-inset-top)); font-size: 16px; }
-  .contact-content { margin: 140px 0 320px 12vw; }
-  .contact-content h2 { font-size: 54px; margin-bottom: 25px; }
-  .contact-content li { gap: 10px; min-height: 56px; }
-  .contact-content li a { font-size: 27px; }
-  .contact-number { width: 27px; font-size: 14px; }
-  .contact-copy { padding-inline: 4px; margin-left: 4px; }
-  .contact-copy-feedback { padding-left: 37px; max-width: 280px; }
-  .contact-annotation { left: 130px; top: 236px; font-size: 16px; }
-  .contact-annotation svg { width: 85px; height: 58px; margin-left: -50px; margin-top: -9px; transform: rotate(-16deg); }
-  .contact-mountains { height: 30dvh; min-height: 245px; overflow: hidden; }
-  .contact-mountains svg { width: 930px; max-width: none; margin-left: calc(55% - 585px); }
-  .contact-signature { left: 7vw; right: 7vw; font-size: 14px; bottom: max(24px,env(safe-area-inset-bottom)); }
-  .contact-signature span:first-child { font-size: 17px; }
-}
-@media (max-height:650px) and (min-width:601px) {
-  .contact-content { margin-top: 102px; margin-left: 14vw; margin-bottom: 250px; }
-  .contact-content h2 { font-size: 52px; margin-bottom: 13px; }
-  .contact-content li { min-height: 48px; }
-  .contact-content li a { font-size: 25px; }
-  .contact-mountains { min-height: 230px; }
-  .contact-sheet { min-height: 650px; }
-}
-@media(prefers-reduced-motion:reduce) { .contact-link-arrow { transition: none; } }
+@media(prefers-reduced-motion:reduce) { .contact-window-light { animation:none; }.contact-content a { transition:none; } }

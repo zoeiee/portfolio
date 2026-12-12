@@ -49,6 +49,8 @@ button:focus-visible { outline: 1px solid #e7f0fa; outline-offset: 8px; border-r
 .scene-content, .landscape { position: absolute; inset: 0; }
 .scene-content { transition: opacity 1.2s ease; }
 .landing-scene[data-journey="active"] .scene-content { opacity: 0; }
+/* Hold the same landscape while the Contact Me foreground loads and approaches. */
+.landing-scene[data-contact-open] > .scene-content { opacity:1;transition:none; }
 .landscape { z-index: -1; overflow: hidden; pointer-events: none; }
 .sky-foundation { position: absolute; inset: 0; background:var(--surface-sky-paint); }
 .mountain-photograph {

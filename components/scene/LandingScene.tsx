@@ -13,7 +13,7 @@ import "../room/impossible-room.css";
 
 const ImpossibleRoom = dynamic(() => import("../room/ImpossibleRoom"), { ssr: false });
 const ContactMe = dynamic(() => import("../contact/ContactMe"), { ssr: false });
-const warmContact = () => { void import("../contact/ContactMe").then(() => document.fonts.load('400 19px "Contact Notes"')).catch(() => {}); };
+const warmContact = () => { void import("../contact/ContactMe").then(module=>module.preloadContact()).catch(()=>{}); };
 const MyWorks = dynamic(() => import("../works/BeneathMountains"), { ssr: false });
 const warmWorks = () => { void import("../works/BeneathMountains").then(module=>module.preloadMountains()).catch(()=>{}); };
 const warmRoom = (urgent = false) => {
@@ -220,7 +220,7 @@ export function LandingScene() {
       <StarfieldCanvas rootRef={rootRef} navRef={navRef} paused={paused || Boolean(journey)} />
       {journey?.id === "about" && <ImpossibleRoom origin={journey.origin} reduced={reduceMotion || manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome} onExitStart={departAbout} />}
       {journey?.id==="works"&&<MyWorks origin={journey.origin} reduced={reduceMotion||manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome} onExitStart={departWorks}/>}
-      {journey?.id === "contact" && <ContactMe reduced={reduceMotion || manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome}/>}
+      {journey?.id === "contact" && <ContactMe origin={journey.origin} reduced={reduceMotion || manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome}/>}
       {journey && journey.id !== "about" && journey.id!=="works" && journey.id !== "contact" && !journey.arrived && <GalaxyTransition origin={journey.origin} reduced={reduceMotion || manualPause} onComplete={arrive} />}
       {journey?.arrived && journey.id !== "about" && journey.id!=="works" && journey.id !== "contact" && <section className="destination" role="dialog" aria-modal="true" aria-labelledby="destination-title">
         <div className="destination-stars" aria-hidden="true" />
