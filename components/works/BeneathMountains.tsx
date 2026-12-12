@@ -8,6 +8,7 @@ import { WorldCamera } from "@/lib/works/world-camera";
 import { SCENE } from "@/lib/scene-config";
 import { MountainSection } from "./MountainSection";
 import { ChamberInterior } from "./ChamberInterior";
+import { CaveStoneTone } from "./CaveStoneTone";
 import "./mountains.css";
 
 const chambers = placeChambers(WORKS_PROJECTS), height = sectionHeight(chambers);
@@ -29,14 +30,13 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
   const root=useRef<HTMLElement>(null), viewport=useRef<HTMLDivElement>(null), camera=useRef<HTMLDivElement>(null), mapHeading=useRef<HTMLHeadingElement>(null);
   const surface=useRef<HTMLDivElement>(null), world=useRef<WorldCamera|null>(null);
   const alive=useRef(true), leaving=useRef(false), session=useRef(""), floor=useRef(0), lastPath=useRef<string|null>(null);
-  const pan=useRef({x:0,y:0}), framed=useRef(0), initialFrame=useRef(false);
+  const pan=useRef({x:0,y:0}), initialFrame=useRef(false);
   const selectedChamber=useRef(chambers[0]?.project.id), restoreMapFocus=useRef(false);
   const [route,setRoute]=useState<WorksRoute>(()=>readWorksRoute(location.hash));
   const routeRef=useRef(route);
   const [phase,setPhase]=useState<Phase>("preparing");
   const [travelling,setTravelling]=useState(false), [error,setError]=useState(false), [attempt,setAttempt]=useState(0);
   const [view,setView]=useState({width:0,height:0});
-  const [frameIndex,setFrameIndex]=useState(0);
   const [home,setHome]=useState<Pose>({x:0,y:0,scale:1});
   const mapScale=view.width ? overviewScale(view,home) : 1;
   const worldHeight=Math.max(height,view.height/mapScale);
@@ -109,15 +109,14 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
     });observer.observe(element);return()=>observer.disconnect();
   },[]);
 
-  const frameChamber=useCallback((target:Chamber,move=false)=>{
+  const frameChamber=useCallback((target:Chamber)=>{
     if(routeRef.current.project || !viewport.current || !camera.current)return;
     const box=viewport.current.getBoundingClientRect();
     const scale=mapScale;
     const x=Math.max(0,Math.min(SECTION.width*scale-box.width,target.x*scale-box.width*.5));
     const y=Math.max(0,Math.min(worldHeight*scale-box.height,target.y*scale-box.height*.55));
-    const index=chambers.indexOf(target);framed.current=index;setFrameIndex(index);
     const point=target.x*scale-viewport.current.scrollLeft, pointY=target.y*scale-viewport.current.scrollTop;
-    if(move || point<70 || point>box.width-70 || pointY<100 || pointY>box.height-70)viewport.current.scrollTo({left:x,top:y,behavior:reduced?"instant":"smooth"});
+    if(point<70 || point>box.width-70 || pointY<100 || pointY>box.height-70)viewport.current.scrollTo({left:x,top:y,behavior:reduced?"instant":"smooth"});
   },[mapScale,reduced,worldHeight]);
 
   useLayoutEffect(()=>{
@@ -144,7 +143,10 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
       if(!alive.current||leaving.current||worksPath(routeRef.current)!==path)return;
       setTravelling(false);
       if(!route.project)requestAnimationFrame(()=>{
-        if(restoreMapFocus.current)root.current?.querySelector<HTMLButtonElement>(`[data-chamber="${selectedChamber.current}"]`)?.focus({preventScroll:true});
+        if(restoreMapFocus.current){
+          restoreMapFocus.current=false;
+          root.current?.querySelector<HTMLButtonElement>(`[data-chamber="${selectedChamber.current}"]`)?.focus({preventScroll:true});
+        }
         else mapHeading.current?.focus({preventScroll:true});
       });
     };
@@ -163,43 +165,37 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
       if(event.key==="Escape"){event.preventDefault();if(phase!=="open")exit();else up();return;}
       if(event.key!=="Tab")return;
       const controls=[...root.current!.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),[tabindex="0"]')].filter(node=>!node.closest("[inert]")&&node.getClientRects().length);
-      const first=controls[0],last=controls.at(-1),focus=document.activeElement;
-      if(!first||!last){event.preventDefault();return;}
-      if(event.shiftKey&&(focus===first||!controls.includes(focus as HTMLElement))){event.preventDefault();last.focus();}
-      else if(!event.shiftKey&&(focus===last||!controls.includes(focus as HTMLElement))){event.preventDefault();first.focus();}
+      event.preventDefault();
+      if(!controls.length)return;
+      // Keep every essential control reachable, including browsers whose
+      // native Tab order skips buttons. Focus also frames offscreen projects.
+      const index=controls.indexOf(document.activeElement as HTMLElement);
+      const next=index<0?(event.shiftKey?controls.length-1:0):(index+(event.shiftKey?-1:1)+controls.length)%controls.length;
+      controls[next].focus({preventScroll:true});
     };
     window.addEventListener("popstate",locationChanged);window.addEventListener("hashchange",locationChanged);window.addEventListener("keydown",keydown);
     return()=>{window.removeEventListener("popstate",locationChanged);window.removeEventListener("hashchange",locationChanged);window.removeEventListener("keydown",keydown);};
   },[arrive,exit,navigate,phase,up]);
 
   const mapActive=phase==="open"&&!route.project&&!travelling;
-  useEffect(()=>{
-    if(mapActive&&restoreMapFocus.current){restoreMapFocus.current=false;root.current?.querySelector<HTMLButtonElement>(`[data-chamber="${selectedChamber.current}"]`)?.focus({preventScroll:true});}
-  },[mapActive]);
   const projectActive=phase==="open"&&Boolean(route.project)&&!travelling;
   return <section ref={root} className="works-world geology-world" role="dialog" aria-modal="true" aria-labelledby="works-dialog-title" tabIndex={-1}
-    data-home-art={SCENE.photograph} data-phase={phase} data-view={route.project?"chamber":"section"} data-travelling={travelling||undefined} data-layer={route.layer} data-framed={frameIndex} data-pannable={SECTION.width*mapScale>view.width+1||worldHeight*mapScale>view.height+1||undefined}>
-    <div className="geology-viewport" ref={viewport} data-locked={!mapActive||undefined} onScroll={()=>{if(mapActive){pan.current={x:viewport.current!.scrollLeft,y:viewport.current!.scrollTop};const middle=(pan.current.x+view.width*.5)/mapScale;const index=chambers.reduce((best,item,i)=>Math.abs(item.x-middle)<Math.abs(chambers[best].x-middle)?i:best,0);if(index!==framed.current){framed.current=index;setFrameIndex(index);}}}}>
+    data-home-art={SCENE.photograph} data-phase={phase} data-view={route.project?"chamber":"section"} data-travelling={travelling||undefined} data-layer={route.layer} data-pannable={SECTION.width*mapScale>view.width+1||worldHeight*mapScale>view.height+1||undefined}>
+    <CaveStoneTone/>
+    <div className="geology-viewport" ref={viewport} data-locked={!mapActive||undefined} onScroll={()=>{if(mapActive){pan.current={x:viewport.current!.scrollLeft,y:viewport.current!.scrollTop};}}}>
       <div className="geology-extent" style={{width:SECTION.width*mapScale,height:worldHeight*mapScale}}>
         <div className="mountain-camera" ref={camera} style={{width:SECTION.width,height:worldHeight}}>
           <div className="surface-envelope"><div className="surface-parallax"><div className="world-surface" ref={surface} aria-hidden="true"/></div></div>
-          <MountainSection chambers={chambers} height={worldHeight} detailFor={detailFor} active={mapActive} onFrame={frameChamber} onEnter={target=>{selectedChamber.current=target.project.id;framed.current=chambers.indexOf(target);navigate({project:target.project,layer:"overview"});}}/>
+          <MountainSection chambers={chambers} height={worldHeight} detailFor={detailFor} active={mapActive} onFrame={frameChamber} onEnter={target=>{selectedChamber.current=target.project.id;navigate({project:target.project,layer:"overview"});}}/>
         </div>
       </div>
     </div>
     <header className="geology-navigation">
-      <button onClick={()=>{if(phase!=="open")exit();else up();}}>{route.project ? route.layer!=="overview" ? "← chamber" : "← mountain section" : "← mountains"}</button>
-      <span className="geology-location">{route.project?route.project.title:"My Works"}{route.project&&<button className="geology-home" onClick={()=>exit()}>back home ↗</button>}</span>
+      <button onClick={()=>{if(phase!=="open")exit();else up();}}>{route.project ? "← Back" : "← Home"}</button>
     </header>
-    <div className="atlas-heading" aria-hidden={Boolean(route.project)||undefined} inert={!mapActive||undefined}>
-      <p>My Works</p><h2 id="works-dialog-title" ref={mapHeading} tabIndex={-1}>Beneath the <br/><em>Mountains</em></h2>
-    </div>
-    {route.project&&<ChamberInterior project={route.project} layer={route.layer} active={projectActive} variant={chamber?.variant??0} onLayer={id=>navigate({project:route.project,layer:id},route.layer!=="overview"?"replace":"push")} onOverview={()=>up()}/>}
-    <footer className="geology-footer" inert={phase!=="open"||travelling||undefined}>
-      <span>{route.project ? route.layer==="overview"?"Within the mountain": "A deeper layer" : `${String(chambers.length).padStart(2,"0")} chambers · a growing archive`}</span>
-      {!route.project&&<><span className="desktop-section-hint">Select a chamber to explore <span aria-hidden="true">↘</span></span><nav className="atlas-framing" aria-label="Frame a project chamber"><span>drag to explore</span>{chambers.map((item,i)=><button key={item.project.id} aria-label={`Frame ${item.project.title}`} aria-current={frameIndex===i?"location":undefined} onClick={()=>frameChamber(item,true)}>{String(i+1).padStart(2,"0")}</button>)}</nav></>}
-    </footer>
-    {error&&<div className="geology-error" role="alert"><p>The mountain illustration couldn’t be loaded.</p><button onClick={()=>{setError(false);setAttempt(value=>value+1);}}>Try again</button><button onClick={()=>exit()}>back to the mountains</button></div>}
+    <h2 className="sr-only" id="works-dialog-title" ref={mapHeading} tabIndex={-1}>My Works</h2>
+    {route.project&&<ChamberInterior project={route.project} layer={route.layer} active={projectActive} variant={chamber?.variant??0} onLayer={id=>navigate({project:route.project,layer:id},route.layer!=="overview"?"replace":"push")}/>}
+    {error&&<div className="geology-error" role="alert"><p>The mountain illustration couldn’t be loaded.</p><button onClick={()=>{setError(false);setAttempt(value=>value+1);}}>Try again</button><button onClick={()=>exit()}>← Home</button></div>}
     <span className="sr-only" role="status" aria-live="polite">{phase!=="open"?"Opening the mountain cross-section.":travelling?route.project?`Entering ${route.project.title}.`:"Returning to the mountain section.":route.project?`${route.project.title}. ${route.layer}. Escape returns one level.`:"Two project chambers. Explore the mountain section. Escape returns home."}</span>
   </section>;
 }
