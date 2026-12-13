@@ -4,16 +4,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { CONTACT, contactLinks } from "@/data/contact";
 import { SCENE, type Point } from "@/lib/scene-config";
 import { ContactStory } from "@/lib/contact/story";
-import { CONTACT_SCENE, type ContactStage } from "@/lib/contact/model";
-import { WinterForeground } from "./WinterForeground";
+import { type ContactStage } from "@/lib/contact/model";
+import { PostConstellation, type Channel } from "./PostConstellation";
 import "./contact.css";
 
 let prepared:Promise<void>|undefined;
 let decodedArtwork:HTMLImageElement[]=[];
 export function preloadContact(){
   if(!prepared){
-    decodedArtwork=[CONTACT_SCENE.image,SCENE.photograph,SCENE.starPhotograph].map(src=>{const image=new Image();image.src=src;return image;});
-    prepared=Promise.all(decodedArtwork.map(image=>image.decode())).then(()=>undefined).catch(error=>{prepared=undefined;decodedArtwork=[];throw error;});
+    decodedArtwork=[SCENE.photograph,SCENE.starPhotograph].map(src=>{const image=new Image();image.src=src;return image;});
+    prepared=Promise.all([...decodedArtwork.map(image=>image.decode()),document.fonts.load('400 72px "Post Display"'),document.fonts.load('400 28px "Post Hand"')]).then(()=>undefined).catch(error=>{prepared=undefined;decodedArtwork=[];throw error;});
   }
   return prepared;
 }
@@ -22,10 +22,18 @@ type Phase="preparing"|Exclude<ContactStage,"homepage">;
 export default function ContactMe({origin,reduced,direct=false,onArrive,onExit}: {
   origin:Point;reduced:boolean;direct?:boolean;onArrive:()=>void;onExit:()=>void;
 }){
-  const root=useRef<HTMLElement>(null),heading=useRef<HTMLHeadingElement>(null),art=useRef<HTMLImageElement>(null);
+  const root=useRef<HTMLElement>(null),heading=useRef<HTMLHeadingElement>(null),emailText=useRef<HTMLAnchorElement>(null),copyTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const story=useRef<ContactStory|null>(null),phaseRef=useRef<Phase>("preparing"),reducedRef=useRef(reduced);
   const [phase,setPhase]=useState<Phase>("preparing"),[resume,setResume]=useState<Resume|null>(null),[attempt,setAttempt]=useState(0),[failed,setFailed]=useState(false);
+  const [channel,setChannel]=useState<Channel>(null),[copyState,setCopyState]=useState<"Copy"|"Copied"|"Selected">("Copy");
   const links=contactLinks(CONTACT,Boolean(resume)),documentLink=links.find(link=>link.id==="resume");
+  const copyEmail=async()=>{
+    if(!CONTACT.email)return;
+    try{await navigator.clipboard.writeText(CONTACT.email);setCopyState("Copied");}
+    catch{const selection=getSelection();if(emailText.current){selection?.removeAllRanges();const range=document.createRange();range.selectNodeContents(emailText.current.firstChild||emailText.current);selection?.addRange(range);}setCopyState("Selected");}
+    clearTimeout(copyTimer.current);copyTimer.current=setTimeout(()=>setCopyState("Copy"),1800);
+  };
+  useEffect(()=>()=>clearTimeout(copyTimer.current),[]);
   const exit=useCallback((changeHistory=true)=>{
     if(phaseRef.current==="returning")return;phaseRef.current="returning";setPhase("returning");
     if(changeHistory&&location.hash==="#contact"){
@@ -50,7 +58,7 @@ export default function ContactMe({origin,reduced,direct=false,onArrive,onExit}:
         const image=new Image();image.src=localImage;await image.decode();if(!disposed)setResume({image:localImage,href:CONTACT.resumePdf});
       }catch{/* Missing local documents are never replaced with fabricated previews. */}
     };
-    void Promise.all([preloadContact(),prepareResume()]).then(()=>art.current?.decode()).then(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))).then(()=>{
+    void Promise.all([preloadContact(),prepareResume()]).then(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))).then(()=>{
       if(disposed||phaseRef.current==="returning")return;controller.start(reducedRef.current,direct);
     }).catch(()=>{if(!disposed)setFailed(true);});
     return()=>{disposed=true;abort.abort();cancelAnimationFrame(resizeFrame);observer.disconnect();controller.dispose();story.current=null;if(localImage)URL.revokeObjectURL(localImage);document.body.style.overflow=previousOverflow;};
@@ -69,36 +77,40 @@ export default function ContactMe({origin,reduced,direct=false,onArrive,onExit}:
     return()=>{window.removeEventListener("popstate",pop);window.removeEventListener("hashchange",pop);window.removeEventListener("keydown",keydown);};
   },[exit]);
 
-  return <section ref={root} className="contact-page" data-phase={phase} data-reduced={reduced||undefined} role="dialog" aria-modal="true" aria-labelledby="contact-title" tabIndex={-1}>
-    <div className="contact-scroll">
-      <div className="contact-layout">
-        <div className="contact-scene" aria-hidden="true">
-          <div className="contact-art">
-            {/* Exact uploaded pixels: no generated replacement or transform track. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img ref={art} className="contact-original" src={CONTACT_SCENE.image} width={CONTACT_SCENE.width} height={CONTACT_SCENE.height} alt="" decoding="async" draggable={false}/>
-            <svg className="contact-window-light" viewBox="0 0 540 268" preserveAspectRatio="none">
-              <path d="M122 194 151 194 151 211 122 211Z" fill="#f2c986"/>
-            </svg>
+  return <section ref={root} className="contact-page night-post" data-phase={phase} data-channel={channel||undefined} data-reduced={reduced||undefined} role="dialog" aria-modal="true" aria-labelledby="contact-title" tabIndex={-1}>
+    <div className="post-shade" aria-hidden="true"/>
+    <div className="post-scroll">
+      <div className="post-layout">
+        <div className="post-sky">
+          <div className="post-introduction">
+            <p className="post-eyebrow"><span aria-hidden="true">✧</span> The Night Post</p>
+            <h2 id="contact-title" ref={heading} tabIndex={-1}>Send a little<br/><em>light.</em></h2>
           </div>
+          <div inert={phase!=="open"||undefined}><PostConstellation active={channel} onActive={setChannel}/></div>
         </div>
-        <div className="contact-content" inert={phase!=="open"||undefined}>
-          <h2 id="contact-title" ref={heading} tabIndex={-1}>{CONTACT.name}</h2>
-          <dl className="contact-details">
-            {links.filter(link=>link.id!=="resume").map(link=><div key={link.id} className="contact-detail"><dt>{link.label}</dt><dd><a href={link.href} target={link.external?"_blank":undefined} rel={link.external?"noopener noreferrer":undefined}>{link.text}<span aria-hidden="true"> ↗</span></a></dd></div>)}
-          </dl>
-          {resume&&documentLink&&<div className="contact-resume"><p>Résumé</p><a href={documentLink.href} target="_blank" rel="noopener noreferrer" aria-label="Open Aditi Jha’s full résumé PDF">
-            {/* The original PDF's first page, rendered locally without rewriting it. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={resume.image} alt="First page of Aditi Jha’s current résumé" width="603" height="780"/><span>Open PDF ↗</span>
-          </a></div>}
+        <div className="post-contact-shell">
+          <section className="post-contact-info" aria-label="Contact coordinates" inert={phase!=="open"||undefined}>
+            <div className="post-contact-contents">
+              <p className="post-contact-label"><span aria-hidden="true">✧</span> Find me here</p>
+              <h3>{CONTACT.name}</h3>
+              <dl className="post-details">
+                {links.filter(link=>link.id!=="resume").map(link=><div key={link.id} className={`post-detail post-detail-${link.id}`}><dt>{link.label}</dt><dd><a ref={link.id==="email"?emailText:undefined} href={link.href} target={link.external?"_blank":undefined} rel={link.external?"noopener noreferrer":undefined} onPointerEnter={()=>setChannel(link.id as Channel)} onPointerLeave={()=>setChannel(null)} onFocus={()=>setChannel(link.id as Channel)} onBlur={()=>setChannel(null)}>{link.text}<span aria-hidden="true"> ↗</span></a>
+                  {link.id==="email"&&<button className="post-copy" onClick={()=>void copyEmail()} aria-label="Copy email address" title={copyState}><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M6 6H14V15H6Z M3 12V3H11" stroke="currentColor" strokeWidth="1"/></svg><span className="post-copy-feedback" aria-live="polite">{copyState==="Copy"?"":copyState}</span></button>}
+                </dd></div>)}
+              </dl>
+              {resume&&documentLink&&<div className="post-resume"><a href={documentLink.href} target="_blank" rel="noopener noreferrer" aria-label="Open Aditi Jha’s full résumé PDF">
+                {/* Original PDF first page. Local-only; no rewritten content. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={resume.image} alt="First page of Aditi Jha’s current résumé" width="603" height="780"/><span><strong>Résumé</strong><span>Open the document ↗</span></span>
+              </a></div>}
+            </div>
+          </section>
         </div>
       </div>
     </div>
-    <WinterForeground/><WinterForeground near/>
-    <div className="contact-snow-veil" aria-hidden="true"/>
-    <canvas className="contact-weather" aria-hidden="true"/>
-    <button className="contact-back" onClick={()=>exit()}>← Home</button>
-    {failed&&<div className="contact-error" role="alert"><p>The uploaded cabin image couldn’t be loaded.</p><button onClick={()=>{setFailed(false);setAttempt(value=>value+1);}}>Try again</button><button onClick={()=>exit()}>← Home</button></div>}
+    <canvas className="post-courier" aria-hidden="true"/>
+    <button className="post-back" onClick={()=>exit()}>← Home</button>
+    <span className="post-location" aria-hidden="true">Correspondence <span>·</span> Under the same sky</span>
+    {failed&&<div className="post-error" role="alert"><p>The mountain scene couldn’t be loaded.</p><button onClick={()=>{setFailed(false);setAttempt(value=>value+1);}}>Try again</button><button onClick={()=>exit()}>← Home</button></div>}
   </section>;
 }

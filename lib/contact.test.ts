@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { CONTACT, contactLinks } from "../data/contact.ts";
-import { CONTACT_SCENE, contactFrame, starPath } from "./contact/model.ts";
+import { POST_TIMING, postFrame, courierPoint } from "./contact/model.ts";
 import { localResumeAllowed } from "./contact/resume-policy.ts";
 
 test("Contact Me displays the supplied destinations and hides the unapproved résumé in production",()=>{
@@ -25,19 +23,12 @@ test("the temporary résumé and its preview are restricted to loopback developm
   for(const environment of ["production","test",undefined])assert(!localResumeAllowed(environment,"127.0.0.1"));
   for(const host of ["example.com","localhost.example.com","192.168.1.8"])assert(!localResumeAllowed("development",host));
 });
-test("Contact uses the exact uploaded cabin bytes without a generated or colour-graded replacement",()=>{
-  const bytes=readFileSync(new URL(`../public${CONTACT_SCENE.image}`,import.meta.url));
-  assert.equal(createHash("sha256").update(bytes).digest("hex"),"b76f2098a109668ebc0bad08ec32d940f3d05e3d863e396e4f07c746f9b63180");
+test("the night-post courier connects the original mountain marker to the measured constellation",()=>{
+  const from={x:900,y:630},to={x:350,y:460},view={width:1440,height:900};
+  assert.deepEqual(courierPoint(0,from,to,view),from);assert.deepEqual(courierPoint(1,from,to,view),to);
+  let previous=from.x;for(let i=0;i<=100;i++){const p=courierPoint(i/100,from,to,view);assert(Number.isFinite(p.x)&&Number.isFinite(p.y));assert(p.x<=previous+.001);previous=p.x;}
 });
-test("the story follows a star, travels through foreground planes, reveals the cabin and then the details",()=>{
-  const origin={x:900,y:630},window={x:365,y:740},view={width:1440,height:900};
-  assert.deepEqual(starPath(1200,origin,view),origin);
-  assert.equal(contactFrame(600,origin,window,view).stage,"star");
-  assert.equal(contactFrame(1600,origin,window,view).stage,"journey");
-  assert.equal(contactFrame(3100,origin,window,view).stage,"reveal");
-  assert.equal(contactFrame(4500,origin,window,view).stage,"open");
-  assert.equal(contactFrame(1500,origin,window,view).star.trail,0);
-  const journey=contactFrame(2100,origin,window,view);assert(journey.near>0&&journey.far>0);assert.equal(journey.reveal,0);
-  const arrival=contactFrame(4500,origin,window,view);assert.deepEqual(arrival.star.point,window);assert.equal(arrival.star.alpha,0);assert.equal(arrival.reveal,1);assert.equal(arrival.copy,1);assert.equal(arrival.near,0);assert.equal(arrival.far,0);
-  for(const time of [1200,2800,3800]){const before=contactFrame(time-.01,origin,window,view),after=contactFrame(time+.01,origin,window,view);assert(Math.hypot(before.star.point.x-after.star.point.x,before.star.point.y-after.star.point.y)<.1);}
+test("contact coordinates emerge after the constellation begins tracing, without gating any destination",()=>{
+  assert.equal(postFrame(500).stage,"tracing");assert.equal(postFrame(1800).stage,"revealing");assert.equal(postFrame(POST_TIMING.arrival).stage,"open");
+  assert.equal(postFrame(1000).contents,0);const final=postFrame(POST_TIMING.arrival);assert.equal(final.contents,1);assert.equal(final.drawing,1);assert.equal(final.courier,0);assert.equal(final.home,0);
 });

@@ -1,74 +1,46 @@
-import { CONTACT_SCENE, contactFrame, smooth, mix, type ContactPoint, type ContactStage } from "./model";
-import { createContactAtmosphere } from "./atmosphere";
+import { POST_TIMING,postFrame,courierPoint,smooth,mix,type ContactPoint,type ContactStage } from "./model";
+import { createCourier } from "./atmosphere";
 
-type Snapshot={node:HTMLElement;opacity:string;willChange:string};
-/** One timestamp clock coordinates all four beats, weather and return. The
- * uploaded image has no transform track, and the homepage never unmounts. */
+type Snapshot={node:HTMLElement;opacity:string};
+/** The constellation and contact coordinates emerge in the existing sky.
+ * One clock owns entry and return; it stops entirely at rest. */
 export class ContactStory {
-  private scene:HTMLElement;private copy:HTMLElement;private far:HTMLElement;private near:HTMLElement;private veil:HTMLElement;
-  private image:HTMLImageElement;private weather:ReturnType<typeof createContactAtmosphere>;private labels:Snapshot[];
-  private raf=0;private last=0;private elapsed=0;private weatherTime=0;private lastPaint=-1000;
-  private reduced=false;private short=false;private started=false;private disposed=false;private returning=false;private settled=false;
-  private returnTime=0;private returnReveal=0;private returnCopy=0;private returnLabels=1;private lastReveal=0;private lastCopy=0;private lastLabels=1;
-  private stage:ContactStage="homepage";private view={width:1,height:1};private window:ContactPoint={x:0,y:0};
-  private visibility=()=>{this.last=0;this.root.dataset.hidden=document.hidden?"true":"false";cancelAnimationFrame(this.raf);if(!document.hidden&&this.started&&!this.disposed)this.raf=requestAnimationFrame(this.tick);};
+  private labels:Snapshot[];private courier:ReturnType<typeof createCourier>;
+  private shade:HTMLElement;private heading:HTMLElement;private map:HTMLElement;private panel:HTMLElement;private contents:HTMLElement;
+  private paths:SVGPathElement[];private raf=0;private last=0;private time=0;private returnTime=0;
+  private reduced=false;private quiet=false;private started=false;private settled=false;private disposed=false;private returning=false;
+  private exitVisual={shade:0,heading:0,map:0,panel:0,contents:0,drawing:0};private exitCourier:ContactPoint={x:0,y:0};
+  private stage:ContactStage="homepage";private anchor:ContactPoint={x:0,y:0};private homeAlpha=1;private exitHomeAlpha=0;
+  private visibility=()=>{this.last=0;this.root.dataset.hidden=document.hidden?"true":"false";cancelAnimationFrame(this.raf);if(!document.hidden&&this.started&&(!this.settled||this.returning)&&!this.disposed)this.raf=requestAnimationFrame(this.tick);};
   constructor(private root:HTMLElement,private origin:ContactPoint,private changed:(stage:ContactStage)=>void,private arrived:()=>void,private returned:()=>void){
-    const parent=root.closest(".landing-scene")!;
-    this.scene=root.querySelector<HTMLElement>(".contact-scene")!;this.copy=root.querySelector<HTMLElement>(".contact-content")!;this.image=root.querySelector<HTMLImageElement>(".contact-original")!;
-    this.far=root.querySelector<HTMLElement>(".contact-forest-far")!;this.near=root.querySelector<HTMLElement>(".contact-forest-near")!;this.veil=root.querySelector<HTMLElement>(".contact-snow-veil")!;
-    this.weather=createContactAtmosphere(root.querySelector<HTMLCanvasElement>(".contact-weather")!);
-    this.labels=[...parent.querySelectorAll<HTMLElement>(":scope > .scene-content .scene-introduction,:scope > .scene-content .mountain-navigation,:scope > .scene-content .scene-footer")].map(node=>({node,opacity:node.style.opacity,willChange:node.style.willChange}));
+    const parent=root.closest(".landing-scene")!;const node=(selector:string)=>root.querySelector<HTMLElement>(selector)!;
+    this.shade=node(".post-shade");this.heading=node(".post-introduction");this.map=node(".post-map");this.panel=node(".post-contact-shell");this.contents=node(".post-contact-contents");
+    this.paths=[...root.querySelectorAll<SVGPathElement>(".post-draw")];this.courier=createCourier(root.querySelector<HTMLCanvasElement>(".post-courier")!);
+    this.labels=[...parent.querySelectorAll<HTMLElement>(":scope > .scene-content .scene-introduction,:scope > .scene-content .mountain-navigation,:scope > .scene-content .scene-footer")].map(node=>({node,opacity:node.style.opacity}));
     this.root.dataset.story="homepage";this.resize();document.addEventListener("visibilitychange",this.visibility);
   }
-  resize(){
-    this.view={width:this.root.clientWidth,height:this.root.clientHeight};const sceneRect=this.scene.getBoundingClientRect(),stacked=matchMedia("(max-aspect-ratio:3/2) and (max-width:1100px)").matches;
-    const width=stacked?sceneRect.width:Math.max(sceneRect.width,sceneRect.height*CONTACT_SCENE.width/CONTACT_SCENE.height),height=width*CONTACT_SCENE.height/CONTACT_SCENE.width;
-    const art=this.image.parentElement!;Object.assign(art.style,{width:`${width}px`,height:`${height}px`,top:stacked?"0px":`${(sceneRect.height-height)/2}px`,bottom:"auto"});
-    const rect=this.image.getBoundingClientRect();
-    this.window={x:rect.left+rect.width*CONTACT_SCENE.window.x/CONTACT_SCENE.width,y:rect.top+rect.height*CONTACT_SCENE.window.y/CONTACT_SCENE.height};
-    const marker=this.root.closest(".landing-scene")?.querySelector<HTMLElement>('[data-category="contact"] .peak-marker')?.getBoundingClientRect();if(marker?.width)this.origin={x:marker.left+marker.width/2,y:marker.top+marker.height/2};
-    this.weather.resize();if(this.started)this.paint();
-  }
-  start(reduced:boolean,direct:boolean){if(this.disposed||this.returning)return;this.started=true;this.reduced=reduced;this.short=reduced||direct;this.elapsed=0;this.last=0;this.resize();this.paint();this.raf=requestAnimationFrame(this.tick);}
-  private state(stage:ContactStage){if(stage===this.stage)return;this.stage=stage;this.root.dataset.story=stage;this.changed(stage);}
-  private mask(progress:number){
-    this.lastReveal=progress;
-    this.scene.style.opacity=progress>0?"1":"0";
-    const edge=110-progress*120;
-    this.scene.style.maskImage=progress>=1?"none":`linear-gradient(90deg,transparent ${edge-7}%,#000 ${edge+3}%)`;
-  }
-  private labelOpacity(value:number){this.lastLabels=value;for(const {node}of this.labels)node.style.opacity=String(value);}
+  resize(){const star=this.root.querySelector<SVGElement>(".post-heart")!.getBoundingClientRect();this.anchor={x:star.x+star.width/2,y:star.y+star.height/2};const marker=this.root.closest(".landing-scene")?.querySelector<HTMLElement>('[data-category="contact"] .peak-marker')?.getBoundingClientRect();if(marker?.width)this.origin={x:marker.left+marker.width/2,y:marker.top+marker.height/2};this.courier.resize();if(this.started)this.paint();}
+  private state(value:ContactStage){if(this.stage===value)return;this.stage=value;this.root.dataset.story=value;this.changed(value);}
+  private labelsOpacity(alpha:number){this.homeAlpha=alpha;for(const {node}of this.labels)node.style.opacity=String(alpha);}
+  start(reduced:boolean,direct:boolean){if(this.disposed||this.returning)return;this.started=true;this.reduced=reduced;this.quiet=reduced||direct;this.time=0;this.last=0;this.resize();this.paint();this.raf=requestAnimationFrame(this.tick);}
   private paint(){
-    const t=this.elapsed,frame=contactFrame(t,this.origin,this.window,this.view);
-    if(this.returning){
-      const p=smooth(0,this.reduced?220:CONTACT_SCENE.timing.return,this.returnTime);
-      this.state("returning");this.mask(this.returnReveal*(1-p));this.copy.style.opacity=String(this.returnCopy*(1-smooth(0,.35,p)));this.labelOpacity(mix(this.returnLabels,1,smooth(.35,1,p)));
-      this.far.style.opacity="0";this.near.style.opacity=String(Math.sin(p*Math.PI)*.85);this.near.style.transform=`translate3d(${mix(this.view.width*.95,-this.view.width*1.65,p)}px,0,0)`;
-      this.veil.style.opacity=String(Math.sin(p*Math.PI)*.5);this.veil.style.transform=`translate3d(${mix(this.view.width,-this.view.width*.2,p)}px,0,0)`;
-      this.weather.draw(this.weatherTime,1-p,{point:{x:mix(this.window.x,this.origin.x,p),y:mix(this.window.y,this.origin.y,p)},warm:1,alpha:Math.sin(p*Math.PI)*.7,trail:0},this.origin,1200);return;
-    }
-    if(this.short){
-      const p=smooth(0,this.reduced?650:340,t);this.scene.style.maskImage="none";this.scene.style.opacity=String(p);this.lastReveal=p;
-      this.labelOpacity(1-p);this.lastCopy=smooth(.3,1,p);this.copy.style.opacity=String(this.lastCopy);this.far.style.opacity=this.near.style.opacity=this.veil.style.opacity="0";
-      this.state(p>=1?"open":"reveal");this.weather.draw(this.weatherTime,this.reduced?.55:p,null,this.origin,1200);return;
-    }
-    this.state(frame.stage);this.mask(frame.reveal);this.labelOpacity(frame.labels);this.lastCopy=frame.copy;this.copy.style.opacity=String(frame.copy);
-    this.far.style.opacity=String(frame.far*.72);this.far.style.transform=`translate3d(${frame.farX}px,0,0)`;
-    this.near.style.opacity=String(frame.near);this.near.style.transform=`translate3d(${frame.nearX}px,0,0)`;
-    this.veil.style.opacity=String(frame.reveal>0&&frame.reveal<1?Math.sin(frame.reveal*Math.PI)*.6:0);this.veil.style.transform=`translate3d(${(1-frame.reveal)*this.view.width}px,0,0)`;
-    if(this.elapsed-this.lastPaint>32||frame.stage!=="open"){this.weather.draw(this.weatherTime,frame.snow,frame.star,this.origin,t);this.lastPaint=t;}
+    if(this.returning){const p=smooth(0,this.reduced?240:POST_TIMING.return,this.returnTime);this.state("returning");this.shade.style.opacity=String(this.exitVisual.shade*(1-p));this.heading.style.opacity=String(this.exitVisual.heading*(1-p));this.map.style.opacity=String(this.exitVisual.map*(1-p));this.panel.style.opacity=String(this.exitVisual.panel*(1-smooth(0,.7,p)));this.contents.style.opacity=String(this.exitVisual.contents*(1-smooth(0,.35,p)));this.labelsOpacity(mix(this.exitHomeAlpha,1,smooth(.3,1,p)));this.paths.forEach(path=>path.style.strokeDashoffset=String(1-this.exitVisual.drawing*(1-p)));if(!this.reduced)this.courier.draw(p,Math.sin(p*Math.PI)*.7,this.exitCourier,this.origin);return;}
+    const f=postFrame(this.time),quiet=this.quiet?smooth(0,POST_TIMING.quiet,this.time):null;
+    this.state(quiet===null?f.stage:quiet>=1?"open":"revealing");this.shade.style.opacity=String(quiet??f.sky);this.heading.style.opacity=String(quiet??f.heading);this.heading.style.transform=`translateY(${8*(1-(quiet??f.heading))}px)`;this.map.style.opacity=String(quiet??f.map);
+    this.panel.style.opacity=String(quiet??f.panel);this.panel.style.transform=`translateY(${8*(1-(quiet??f.panel))}px)`;
+    this.contents.style.opacity=String(quiet??f.contents);this.paths.forEach(path=>path.style.strokeDashoffset=String(1-(quiet??f.drawing)));this.labelsOpacity(quiet===null?f.home:1-quiet);
+    if(!this.quiet)this.courier.draw(f.flight,f.courier,this.origin,this.anchor);
   }
   private tick=(now:number)=>{
-    if(this.disposed||document.hidden)return;const dt=this.last?Math.min(60,now-this.last):0;this.last=now;
-    if(!this.reduced)this.weatherTime+=dt;
-    if(this.returning)this.returnTime+=dt;else if(!this.settled)this.elapsed+=dt;
-    if(!this.settled||this.returning)this.paint();else if(!this.reduced&&now-this.lastPaint>32){this.weather.draw(this.weatherTime,1,null,this.origin,4500);this.lastPaint=now;}
-    const duration=this.short?(this.reduced?650:340):CONTACT_SCENE.timing.arrival;
-    if(!this.returning&&!this.settled&&this.elapsed>=duration){this.settled=true;this.state("open");this.root.dataset.transitionMs=String(Math.round(this.elapsed));this.arrived();}
-    if(this.returning&&this.returnTime>=(this.reduced?220:CONTACT_SCENE.timing.return)){this.returned();return;}
+    if(this.disposed||document.hidden)return;const dt=this.last?Math.min(80,now-this.last):0;this.last=now;if(this.returning)this.returnTime+=dt;else this.time+=dt;this.paint();
+    if(this.returning&&this.returnTime>=(this.reduced?240:POST_TIMING.return)){this.courier.clear();this.returned();return;}
+    if(!this.returning&&this.time>=(this.quiet?POST_TIMING.quiet:POST_TIMING.arrival)){this.settled=true;this.state("open");this.courier.clear();this.root.dataset.transitionMs=String(Math.round(this.time));this.arrived();return;}
     this.raf=requestAnimationFrame(this.tick);
   };
-  setReduced(value:boolean){this.reduced=value;if(value&&this.started&&!this.settled&&!this.returning){this.short=true;this.elapsed=650;this.paint();}else if(value&&this.settled)this.weather.draw(this.weatherTime,.55,null,this.origin,4500);}
-  exit(){if(this.disposed||this.returning)return;if(!this.started){this.returned();return;}this.resize();this.returning=true;this.returnReveal=this.lastReveal;this.returnCopy=this.lastCopy;this.returnLabels=this.lastLabels;this.returnTime=0;this.last=0;this.state("returning");}
-  dispose(){this.disposed=true;cancelAnimationFrame(this.raf);document.removeEventListener("visibilitychange",this.visibility);this.weather.clear();for(const s of this.labels){s.node.style.opacity=s.opacity;s.node.style.willChange=s.willChange;}}
+  setReduced(value:boolean){this.reduced=value;if(value&&this.started&&!this.settled&&!this.returning){this.quiet=true;this.time=POST_TIMING.quiet;this.courier.clear();this.paint();}}
+  exit(){if(this.disposed||this.returning)return;if(!this.started){this.returned();return;}this.resize();const opacity=(node:HTMLElement)=>Number(getComputedStyle(node).opacity),f=postFrame(this.time),q=this.quiet?smooth(0,POST_TIMING.quiet,this.time):null;
+    this.exitVisual={shade:opacity(this.shade),heading:opacity(this.heading),map:opacity(this.map),panel:opacity(this.panel),contents:opacity(this.contents),drawing:q??f.drawing};
+    this.exitCourier=courierPoint(f.flight,this.origin,this.anchor,{width:this.root.clientWidth,height:this.root.clientHeight});
+    this.returning=true;this.exitHomeAlpha=this.homeAlpha;this.returnTime=0;this.last=0;this.state("returning");cancelAnimationFrame(this.raf);this.raf=requestAnimationFrame(this.tick);}
+  dispose(){this.disposed=true;cancelAnimationFrame(this.raf);document.removeEventListener("visibilitychange",this.visibility);this.courier.clear();for(const {node,opacity}of this.labels)node.style.opacity=opacity;}
 }
