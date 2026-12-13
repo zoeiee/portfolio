@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { CATEGORIES, SCENE, type CategoryId, type Point } from "@/lib/scene-config";
 import { LandscapeBackground } from "./LandscapeBackground";
 import { MountainNavigation } from "./MountainNavigation";
 import { StarfieldCanvas } from "./StarfieldCanvas";
-import { GalaxyTransition } from "./GalaxyTransition";
 import { NameLettering } from "./NameLettering";
 import dynamic from "next/dynamic";
 import { warmRoomAssets } from "@/lib/impossible-room/preload";
@@ -14,6 +13,8 @@ import "../room/impossible-room.css";
 const ImpossibleRoom = dynamic(() => import("../room/ImpossibleRoom"), { ssr: false });
 const ContactMe = dynamic(() => import("../contact/ContactMe"), { ssr: false });
 const warmContact = () => { void import("../contact/ContactMe").then(module=>module.preloadContact()).catch(()=>{}); };
+const ABitOfLife = dynamic(() => import("../life/ABitOfLife"), { ssr: false });
+const warmLife = () => { void import("../life/ABitOfLife").then(module=>module.preloadLife()).catch(()=>{}); };
 const MyWorks = dynamic(() => import("../works/BeneathMountains"), { ssr: false });
 const warmWorks = () => { void import("../works/BeneathMountains").then(module=>module.preloadMountains()).catch(()=>{}); };
 const warmRoom = (urgent = false) => {
@@ -29,23 +30,14 @@ const subscribeMotion = (callback: () => void) => {
 const getMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const getServerMotion = () => false;
 
-function OrbitMark({ small = false }: { small?: boolean }) {
-  return <svg className={small ? "orbit-mark small" : "orbit-mark"} width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
-    <circle cx="17" cy="17" r="9" stroke="currentColor" strokeWidth="0.65" />
-    <ellipse cx="17" cy="17" rx="16" ry="5.5" transform="rotate(-39 17 17)" stroke="currentColor" strokeWidth="0.65" />
-    <circle cx="28.5" cy="7" r="1.6" fill="currentColor" />
-  </svg>;
-}
-
 export function LandingScene() {
   const rootRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const returnRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<CategoryId | null>(null);
   const aboutReturnFocusRef = useRef(false);
   const contactReturnFocusRef = useRef(false);
   const worksReturnFocusRef = useRef(false);
+  const lifeReturnFocusRef = useRef(false);
   const reduceMotion = useSyncExternalStore(subscribeMotion, getMotion, getServerMotion);
   const [manualPause, setManualPause] = useState(false);
   const [aboutReturning, setAboutReturning] = useState(false);
@@ -84,6 +76,12 @@ export function LandingScene() {
     };
   }, []);
 
+  useEffect(()=>{
+    const life=navRef.current?.querySelector<HTMLButtonElement>('[data-category="life"]');
+    life?.addEventListener("pointerenter",warmLife);life?.addEventListener("focus",warmLife);life?.addEventListener("touchstart",warmLife,{passive:true});
+    return()=>{life?.removeEventListener("pointerenter",warmLife);life?.removeEventListener("focus",warmLife);life?.removeEventListener("touchstart",warmLife);};
+  },[]);
+
   const select = useCallback((id: CategoryId, origin: Point) => {
     if (selectedRef.current) return;
     selectedRef.current = id;
@@ -97,6 +95,7 @@ export function LandingScene() {
       warmContact();
       history.pushState({ ...history.state, contactPage: true }, "", "#contact");
     }
+    if(id==="life"){warmLife();history.pushState({...history.state,lifePage:true},"","#life");}
     setJourney({ id, origin, arrived: false });
   }, []);
   const arrive = useCallback(() => setJourney(current => current ? { ...current, arrived: true } : null), []);
@@ -110,6 +109,8 @@ export function LandingScene() {
     }
     if(previous==="works"&&location.hash.startsWith("#works"))history.replaceState(history.state,"",location.pathname+location.search);
     if (previous === "contact" && location.hash === "#contact") history.replaceState(history.state, "", location.pathname + location.search);
+    if(previous==="life"&&location.hash==="#life")history.replaceState(history.state,"",location.pathname+location.search);
+    lifeReturnFocusRef.current = previous === "life";
     aboutReturnFocusRef.current = previous === "about";
     contactReturnFocusRef.current = previous === "contact";
     worksReturnFocusRef.current = previous === "works";
@@ -120,6 +121,11 @@ export function LandingScene() {
     selectedRef.current = null;
     requestAnimationFrame(() => navRef.current?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.focus({ preventScroll: true }));
   }, []);
+
+  useEffect(()=>{
+    let frame=0;const directLife=()=>{if(location.hash!=="#life"||selectedRef.current)return;frame=requestAnimationFrame(()=>{if(selectedRef.current)return;selectedRef.current="life";warmLife();setJourney({id:"life",origin:{x:innerWidth*.68,y:innerHeight*.7},arrived:false,direct:true});});};
+    directLife();window.addEventListener("popstate",directLife);window.addEventListener("hashchange",directLife);return()=>{cancelAnimationFrame(frame);window.removeEventListener("popstate",directLife);window.removeEventListener("hashchange",directLife);};
+  },[]);
 
   useEffect(()=>{
     let frame=0;
@@ -163,6 +169,11 @@ export function LandingScene() {
     return () => { cancelAnimationFrame(frame); window.removeEventListener("popstate", directAbout); window.removeEventListener("hashchange", directAbout); };
   }, []);
 
+  useLayoutEffect(()=>{
+    if(journey||!lifeReturnFocusRef.current)return;lifeReturnFocusRef.current=false;
+    navRef.current?.querySelector<HTMLButtonElement>('[data-category="life"]')?.focus({preventScroll:true});
+  },[journey]);
+
   useEffect(() => {
     if (journey || !worksReturnFocusRef.current) return;
     worksReturnFocusRef.current = false;
@@ -183,15 +194,12 @@ export function LandingScene() {
 
   useEffect(() => {
     if (!journey) return;
-    if (journey.arrived) titleRef.current?.focus({ preventScroll: true });
     function keydown(event: KeyboardEvent) {
       if (journey?.id === "about" && rootRef.current?.querySelector(".impossible-room")) return;
       if (journey?.id === "works" && rootRef.current?.querySelector(".works-world")) return;
       if (journey?.id === "contact" && rootRef.current?.querySelector(".contact-page")) return;
+      if (journey?.id === "life" && rootRef.current?.querySelector(".life-page")) return;
       if (event.key === "Escape") { event.preventDefault(); returnHome(); }
-      if (event.key === "Tab" && journey?.arrived) {
-        event.preventDefault(); returnRef.current?.focus();
-      }
     }
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
@@ -199,7 +207,7 @@ export function LandingScene() {
 
   const selected = CATEGORIES.find(category => category.id === journey?.id);
   return (
-    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} data-contact-open={journey?.id === "contact" || undefined} data-room-open={journey?.id === "about" || undefined} data-room-entering={journey?.id === "about" && !journey.arrived && !aboutReturning || undefined} data-works-open={journey?.id==="works"||undefined} data-works-entering={journey?.id==="works"&&!journey.arrived||undefined} data-works-returning={worksReturning||undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
+    <main ref={rootRef} className="landing-scene" data-motion={paused ? "paused" : "running"} data-journey={journey ? "active" : undefined} data-about-returning={aboutReturning || undefined} data-contact-open={journey?.id === "contact" || undefined} data-life-open={journey?.id === "life" || undefined} data-room-open={journey?.id === "about" || undefined} data-room-entering={journey?.id === "about" && !journey.arrived && !aboutReturning || undefined} data-works-open={journey?.id==="works"||undefined} data-works-entering={journey?.id==="works"&&!journey.arrived||undefined} data-works-returning={worksReturning||undefined} style={{ "--label-glow-alpha": SCENE.meteors.glowIntensity * 0.72, "--label-halo-alpha": SCENE.meteors.glowIntensity * 0.36 } as CSSProperties}>
       <div className="scene-content" aria-hidden={journey ? true : undefined} inert={journey ? true : undefined}>
         <LandscapeBackground />
         <div className="scene-introduction">
@@ -221,20 +229,8 @@ export function LandingScene() {
       {journey?.id === "about" && <ImpossibleRoom origin={journey.origin} reduced={reduceMotion || manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome} onExitStart={departAbout} />}
       {journey?.id==="works"&&<MyWorks origin={journey.origin} reduced={reduceMotion||manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome} onExitStart={departWorks}/>}
       {journey?.id === "contact" && <ContactMe origin={journey.origin} reduced={reduceMotion || manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome}/>}
-      {journey && journey.id !== "about" && journey.id!=="works" && journey.id !== "contact" && !journey.arrived && <GalaxyTransition origin={journey.origin} reduced={reduceMotion || manualPause} onComplete={arrive} />}
-      {journey?.arrived && journey.id !== "about" && journey.id!=="works" && journey.id !== "contact" && <section className="destination" role="dialog" aria-modal="true" aria-labelledby="destination-title">
-        <div className="destination-stars" aria-hidden="true" />
-        <div className="destination-content">
-          <OrbitMark />
-          <p className="eyebrow">A DIFFERENT CORNER OF MY UNIVERSE</p>
-          <h2 id="destination-title" ref={titleRef} tabIndex={-1}>{selected?.label}</h2>
-          <p className="destination-note">There’s more to discover here. In time.</p>
-          <button className="return-button" onClick={returnHome} ref={returnRef}><span className="return-orbit" aria-hidden="true">↶</span>Return to the mountains</button>
-          <span className="escape-hint">ESC TO RETURN</span>
-        </div>
-        <span className="destination-signature">ADITI JHA · A PERSONAL UNIVERSE</span>
-      </section>}
-      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. The Impossible Room. Escape returns to the mountains." : journey.id === "contact" ? "Contact Me. Let’s talk. Escape returns to the mountains." : journey.id==="works"?"My Works. Beneath the Mountains. Escape returns to the mountains.":`${selected?.label}. Destination preview. Escape returns to the mountains.` : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
+      {journey?.id==="life"&&<ABitOfLife origin={journey.origin} reduced={reduceMotion||manualPause} direct={journey.direct} onArrive={arrive} onExit={returnHome}/>}
+      <span className="sr-only" role="status" aria-live="polite">{journey ? journey.arrived ? journey.id === "about" ? "About Me. The Impossible Room. Escape returns to the mountains." : journey.id === "contact" ? "Contact Me. Let’s talk. Escape returns to the mountains." : journey.id==="works"?"My Works. Beneath the Mountains. Escape returns to the mountains.":"A Bit of Life. Camera roll and campus notes. Escape returns to the mountains." : `Travelling to ${selected?.label}.` : "Explore four mountain gateways: About Me, My Works, Contact Me, A Bit of Life."}</span>
     </main>
   );
 }

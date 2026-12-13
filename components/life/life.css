@@ -1,0 +1,69 @@
+@font-face { font-family:"Life Hand";src:url('/fonts/notebook/nothing-you-could-do.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap; }
+@font-face { font-family:"Life Scribble";src:url('/fonts/notebook/reenie-beanie.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap; }
+@font-face { font-family:"Life Serif";src:url('/fonts/bodoni-moda-name.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap; }
+.life-page { position:fixed;inset:0;z-index:27;overflow:hidden;isolation:isolate;color:#d7dfdf;outline:none;font-family:"Helvetica Neue",Arial,sans-serif; }
+.life-page button { font:inherit;border:0;background:none;border-radius:0;color:inherit; }
+.life-page :is(button,a):focus-visible { outline:1px dashed #d7dfdf;outline-offset:6px; }
+.life-atmosphere { position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,#101b30ef 0%,#112037df 40%,#12233fd4 100%);pointer-events:none; }
+.life-ui { position:absolute;inset:0; }
+.life-scroll { position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#829caa #15253c;mask-image:linear-gradient(180deg,transparent 0,transparent 65px,#000 94px,#000 100%); }
+.life-page:not([data-phase="open"]) .life-scroll { overflow:hidden; }
+.life-content { width:min(88%,1280px);margin:0 auto;padding:132px 18px 70px; }
+.life-introduction { position:relative;opacity:0;margin-bottom:85px; }
+.life-eyebrow { margin:0 0 27px;font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:#aebfca; }
+.life-eyebrow>span { color:#b99182;margin:0 9px; }
+.life-introduction h2 { position:relative;width:fit-content;max-width:80%;font:400 clamp(53px,5.5vw,79px)/1.07 "Life Serif",Baskerville,Georgia,serif;letter-spacing:-.045em;outline:none;margin:0;color:#d5dedc; }
+.life-introduction h2>span { display:inline-block;font:400 clamp(88px,9.8vw,142px)/.6 "Life Scribble",cursive;letter-spacing:-.025em;color:#9dbbb0;transform:rotate(-4deg) translateY(8px);margin-left:15px; }
+.life-title-star { position:absolute;right:-60px;top:-14px;width:36px;height:36px;color:#cfaa97;transform:rotate(12deg); }.life-title-star svg { width:100%;height:100%; }
+.life-intro-note { margin:28px 0 0;font:400 16px/1.6 "Life Hand",Baskerville,serif;color:#a8bbc7; }
+.life-ungraded { position:absolute;right:3%;top:0;display:grid;place-items:center;width:133px;height:104px;transform:rotate(9deg);font:400 26px/1.05 "Life Scribble",cursive;text-align:center;color:#d4a591;border:1px solid #ad857466;border-radius:48% 54% 45% 51%; }
+.life-gallery { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 53px;align-items:start;opacity:0; }
+.life-stack { min-width:0;display:flex;flex-direction:column;gap:58px; }
+.life-photo { margin:0;position:relative;min-width:0;--life-ink:#a9c2b9; }
+.life-photo[data-tone="peach"] { --life-ink:#d4a998; }.life-photo[data-tone="blue"] { --life-ink:#a2bdd0; }
+.life-photo-open { display:block!important;position:relative;width:100%;padding:7px 7px 11px!important;background:#d9dcd4!important;color:#263e4b!important;transform:rotate(var(--life-tilt));box-shadow:0 5px 14px #030a193d;transition:transform 280ms ease,box-shadow 280ms ease;cursor:zoom-in; }
+.life-photo-open:before { content:"";position:absolute;z-index:1;left:35%;top:-10px;width:29%;height:18px;transform:rotate(-5deg);background:#aebba566;box-shadow:inset 0 0 0 1px #aebba51c;pointer-events:none; }
+.life-photo-open img { display:block;width:100%;height:auto;filter:none;opacity:1; }
+.life-photo-open:hover,.life-photo-open:focus-visible { transform:translateY(-5px) rotate(0);box-shadow:0 12px 24px #030a1960; }
+.life-photo-tag { display:block;position:static;margin:9px 20px 0 6px;min-height:20px;text-align:left;font:400 22px/1 "Life Scribble",cursive; }
+.life-photo-number { position:absolute;bottom:10px;right:10px;font-size:8px;letter-spacing:.05em;color:#6a777b; }
+.life-caption { margin:24px 7px 0;font:400 19px/1.6 "Life Hand",Baskerville,serif;color:var(--life-ink);overflow-wrap:anywhere; }
+.life-semester-graph { display:block;width:174px;height:auto;max-width:65%;margin:8px 0 -14px auto;color:#bb9c90;transform:rotate(-4deg); }
+.life-semester-graph text { font:400 13px "Life Scribble",cursive; }
+.life-caffeine-doodle { display:block;width:83px;height:auto;max-width:40%;margin:12px 7px -18px auto;color:#c49486;transform:rotate(8deg); }
+.life-team-note { position:relative;margin:0 7px 0 15px;transform:rotate(-2deg); }
+.life-team-note p { margin:0;font:400 21px/1.65 "Life Hand",Baskerville,serif;color:#c6b2a4; }
+.life-note-arrow { position:absolute;left:-33px;top:-42px;font:400 58px/1 "Life Scribble",cursive;color:#b4bfa8;transform:rotate(-10deg); }
+.life-note-label { display:block;font:400 21px/1.5 "Life Scribble",cursive;color:#8fa9b9;margin:18px 0 0; }
+.life-ending { grid-column:1/-1;text-align:center;margin:100px 0 0;color:#abbfca; }
+.life-ending>svg { width:31px;height:31px;color:#b6c1b0; }
+.life-ending p { margin:25px 0 18px;font:400 23px/1.4 "Life Scribble",cursive; }
+.life-ending button { min-height:44px;font-size:12px;text-decoration:underline;text-underline-offset:6px; }
+.life-home { position:absolute;z-index:7;left:6vw;top:24px;min-height:44px;padding:8px 0!important;font:400 16px/1.5 Baskerville,Georgia,serif!important; }
+.life-home:hover { text-decoration:underline;text-underline-offset:5px; }
+.life-tools { position:absolute;z-index:7;right:6vw;top:24px;display:flex;align-items:center;gap:26px;opacity:0; }
+.life-tools>span { font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#91a9b9; }
+.life-tools button { min-height:44px;padding:8px 0!important;font:400 18px/1 "Life Scribble",cursive!important;color:#c6b49f; }
+.life-tools button>span { padding-left:8px;font:400 24px/1 "Life Scribble",cursive; }
+.life-page[data-tidy] :is(.life-photo-open,.life-team-note,.life-ungraded) { transform:rotate(0); }
+.life-entry-star { position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;opacity:0;background:#d4dcd8;box-shadow:0 0 9px #c3d5d57a;pointer-events:none;z-index:8; }
+.life-lightbox { position:absolute;inset:0;z-index:12;background:#0b1528;display:flex;flex-direction:column;padding:0 5vw 25px;outline:none; }
+.life-lightbox-header { display:flex;align-items:center;gap:22px;flex:none;min-height:82px;color:#b9cbd5; }
+.life-lightbox-header p { margin:0 auto 0 0;font:400 25px/1.3 "Life Scribble",cursive; }
+.life-lightbox-header>span { font-size:10px;letter-spacing:.1em;color:#859eaf; }
+.life-lightbox-header button { min-height:44px;font-size:12px; }.life-lightbox-header button>span { font-size:22px;vertical-align:-2px;margin-left:8px; }
+.life-lightbox-stage { display:flex;align-items:center;justify-content:center;gap:22px;min-height:0;flex:1; }
+.life-lightbox-stage>button { width:44px;height:52px;flex:none;font-size:22px; }
+.life-lightbox-picture { position:relative;max-width:calc(100% - 132px);height:100%;max-height:100%;min-height:0; }
+.life-lightbox-picture img { display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:none; }
+.life-lightbox-caption { margin:24px auto 0;max-width:900px;max-height:130px;overflow-y:auto;flex:none;text-align:center;font:400 17px/1.6 "Life Hand",Baskerville,serif;color:#b2c6cd; }
+.life-error { position:absolute;inset:0;z-index:15;background:#112039e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px; }
+.life-error button { min-height:44px;text-decoration:underline;text-underline-offset:5px; }
+@media(max-width:1100px) {
+  .life-content { width:90%;padding-left:10px;padding-right:10px; }.life-gallery { gap:0 33px; }.life-photo-tag { font-size:19px; }.life-caption { font-size:17px; }.life-team-note p { font-size:18px; }.life-ungraded { right:0;width:105px;height:89px;font-size:23px; }.life-introduction h2 { max-width:75%; }.life-intro-note { max-width:70%;font-size:14px; }
+}
+@media(max-width:760px) {
+  .life-content { width:86%;padding:109px 0 55px; }.life-introduction { margin-bottom:60px; }.life-eyebrow { font-size:8px;letter-spacing:.12em;max-width:85%;line-height:1.7; }.life-eyebrow>span { margin:0 5px; }.life-introduction h2 { max-width:100%;font-size:58px; }.life-introduction h2>span { display:block;font-size:112px;line-height:.9;margin:9px 0 0;transform:rotate(-4deg); }.life-title-star { right:1px;top:26px;width:28px;height:28px; }.life-ungraded { right:0;top:4px;width:81px;height:63px;font-size:19px; }.life-intro-note { max-width:95%;font-size:14px;margin-top:18px; }.life-gallery { grid-template-columns:minmax(0,1fr);gap:58px; }.life-stack { gap:51px; }.life-photo-tag { font-size:25px; }.life-caption { font-size:19px; }.life-team-note p { font-size:20px; }.life-ending { margin-top:10px; }.life-ending p { font-size:24px; }.life-tools { right:7vw;gap:0; }.life-tools>span { display:none; }.life-home { left:7vw; }.life-lightbox { padding:0 4vw 20px; }.life-lightbox-header { gap:12px;min-height:76px; }.life-lightbox-header p { font-size:23px;max-width:54%; }.life-lightbox-header>span { font-size:9px; }.life-lightbox-stage { position:relative;gap:0; }.life-lightbox-picture { max-width:100%;max-height:calc(100% - 46px);margin-bottom:46px; }.life-lightbox-stage>button { position:absolute;bottom:0;width:52px;height:44px;z-index:3; }.life-lightbox-prev { left:calc(50% - 65px); }.life-lightbox-next { right:calc(50% - 65px); }.life-lightbox-caption { font-size:15px;line-height:1.6;max-height:150px;margin-top:18px; }
+}
+@media(max-width:360px) { .life-introduction h2 { font-size:52px; }.life-introduction h2>span { font-size:98px; }.life-ungraded { top:6px;width:73px;height:59px;font-size:18px; }.life-photo-tag { font-size:22px; } }
+@media(prefers-reduced-motion:reduce) { .life-photo-open { transition:none; }.life-photo-open:hover,.life-photo-open:focus-visible { transform:rotate(var(--life-tilt)); } }
