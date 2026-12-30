@@ -172,3 +172,30 @@
 
 .cave-colour-defs { position:absolute;width:0;height:0;overflow:hidden;pointer-events:none; }
 .research-seam:hover { text-decoration:underline;text-underline-offset:6px; }
+
+/* Keep the project notes on the central rock face, between the practical lights. */
+.geology-world .chamber-overview {
+  top:50%;width:min(48vw,560px);max-width:none;max-height:calc(100dvh - 150px);
+  padding:12px 16px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#758a99 transparent;
+  color:#e1e5e5;text-shadow:0 1px 4px #060b10;
+}
+.chamber-overview .chamber-kicker { font-size:15px;color:#d2c0a8;max-width:none; }
+.chamber-overview p { max-width:46ch;line-height:1.55;text-wrap:pretty; }
+.chamber-overview .project-content p { margin:14px auto; }
+.chamber-overview .chamber-tools { color:#c2cdd3;font-size:15px;font-style:italic; }
+.chamber-overview nav { gap:24px;font-size:16px;margin-top:10px; }
+.chamber-overview nav a { padding:9px 0;text-decoration:underline;text-decoration-thickness:1px; }
+.chamber-overview nav a:hover { color:#fff1cf; }
+@media(max-width:850px) {
+  .geology-world .chamber-overview { width:min(90vw,525px); }
+}
+@media(max-height:600px) {
+  .geology-world .chamber-overview { top:54%;max-height:calc(100dvh - 78px);width:min(84vw,580px); }
+  .chamber-overview p { max-width:62ch; }
+}
+.geology-navigation .chamber-index {
+  position:relative;padding:9px 0;min-height:44px;text-shadow:0 1px 4px #060b10;
+}
+.chamber-index select { position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer; }
+.chamber-index:is(:hover,:focus-within) { text-decoration:underline;text-underline-offset:5px; }

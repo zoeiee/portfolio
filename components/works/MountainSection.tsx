@@ -20,7 +20,7 @@ export function MountainSection({ chambers, height, active, onEnter, onFrame, de
       </g>)}
     </svg>}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img className="geology-plate" src={GEOLOGY_ART} width="1800" height="1125" alt="Geological strata and two chambers beneath the original homepage Himalayan landscape." decoding="async" draggable={false}/>
+    <img className="geology-plate" src={GEOLOGY_ART} width="1800" height="1125" alt="Geological strata beneath the Himalayan landscape." decoding="async" draggable={false}/>
     {chambers.map(chamber=>{const frame=chamberFrame(chamber);return <div key={chamber.project.id} className="chamber-portal" data-portal={chamber.project.id} aria-hidden="true" style={{...frame,clipPath:portalClip(chamber)}}>
       {/* The close-up already occupies this cavity before the camera approaches it. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -30,7 +30,7 @@ export function MountainSection({ chambers, height, active, onEnter, onFrame, de
     <nav className="chamber-map" aria-label="Project chambers" inert={!active || undefined} aria-hidden={!active || undefined}>
       {chambers.map(chamber=><button key={chamber.project.id} className="chamber-entry" data-chamber={chamber.project.id}
         style={{left:chamber.x,top:chamber.y,width:chamber.width*.85,height:chamber.height*.85}}
-        onFocus={()=>onFrame(chamber)} onClick={()=>onEnter(chamber)} aria-label={`Enter ${chamber.project.title} chamber`}>
+        onFocus={event=>{if(event.currentTarget.matches(":focus-visible"))onFrame(chamber);}} onClick={()=>onEnter(chamber)} aria-label={`Enter ${chamber.project.title} chamber`}>
         <span className="chamber-title">{chamber.project.title}</span>
       </button>)}
     </nav>
