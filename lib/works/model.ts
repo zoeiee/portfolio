@@ -111,8 +111,9 @@ export function cameraPose(chamber: Chamber | undefined, view: View, mapScale:nu
   const scale = base * (layer === "overview" ? 1 : 1.16);
   const offset = layer === "overview" ? 0 : (LAYER_IDS.indexOf(layer)%2 === 0 ? -.035 : .035)*view.width;
   const visibleWidth=view.width/base;
+  // Leave the outer lights at the edges so portrait text sits on dark stone.
   const focusX=view.height>view.width
-    ? frame.left+(frame.width-visibleWidth)*(chamber.variant%2===0?.07:.94)+visibleWidth/2
+    ? frame.left+(frame.width-visibleWidth)*(chamber.variant%2===0?.30:.70)+visibleWidth/2
     : chamber.x;
   return { x: scroll.x+view.width*.5 - focusX*scale+offset, y:scroll.y+view.height*.5 - chamber.y*scale, scale };
 }

@@ -1,18 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TEMPORARY_PROJECTS, type Project } from "../data/projects.ts";
+import { WORKS_PROJECTS, type Project } from "../data/projects.ts";
 import { cameraFlight, cameraPose, chamberFrame, homeCamera, overviewScale, parentRoute, placeChambers, projectLayers, projectLinks, readWorksRoute, SECTION, sectionHeight, surfacePanoramaRect, SURFACE, surfaceDepthScale, surfaceRoute, worksPath } from "./works/model.ts";
 
-test("the archive has exactly two unpublished chambers without fabricated work",()=>{
-  assert.deepEqual(TEMPORARY_PROJECTS.map(p=>[p.slug,p.title]),[["project-1","Project 1"],["project-2","Project 2"]]);
-  for(const project of TEMPORARY_PROJECTS){assert.equal(project.placeholder,true);assert.equal(project.results,undefined);assert.equal(project.repositoryUrl,undefined);assert.equal(projectLayers(project).length,7);assert(projectLayers(project).every(layer=>layer.fields.length===0));}
+test("My Works contains six distinct studies with findings and public sources",()=>{
+  assert.equal(WORKS_PROJECTS.length,6);
+  assert.equal(new Set(WORKS_PROJECTS.map(project=>project.slug)).size,6);
+  for (const category of ["Fintech · Data analysis","Bio · Machine learning"]) {
+    assert.equal(WORKS_PROJECTS.filter(project=>project.category===category).length,3);
+  }
+  for (const project of WORKS_PROJECTS) {
+    assert(project.summary && project.results && project.technologies?.length);
+    assert.equal(projectLinks(project).length,2);
+    assert.equal(readWorksRoute(`#works/${project.slug}`).project,project);
+  }
 });
 
 test("deep links and parent routes preserve chamber identity and reject unavailable layers",()=>{
-  const project=TEMPORARY_PROJECTS[0];
-  const route=readWorksRoute("#works/project-1/foundations");assert.equal(route.project,project);assert.equal(route.layer,"foundations");
-  assert.equal(worksPath(parentRoute(route)!),"#works/project-1");assert.equal(worksPath(parentRoute(parentRoute(route)!)!),"#works");assert.equal(parentRoute(surfaceRoute),null);
-  assert.deepEqual(readWorksRoute("#works/unknown/method"),surfaceRoute);assert.equal(readWorksRoute("#works/project-1/old-whiteboard").layer,"overview");
+  const project=WORKS_PROJECTS[0];
+  const route=readWorksRoute("#works/upi-payments/results");assert.equal(route.project,project);assert.equal(route.layer,"results");
+  assert.equal(worksPath(parentRoute(route)!),"#works/upi-payments");assert.equal(worksPath(parentRoute(parentRoute(route)!)!),"#works");assert.equal(parentRoute(surfaceRoute),null);
+  assert.deepEqual(readWorksRoute("#works/unknown/method"),surfaceRoute);assert.equal(readWorksRoute("#works/upi-payments/old-whiteboard").layer,"overview");
   const published:Project={id:"sample",slug:"sample",title:"Test only",results:"Test fixture"};
   assert.equal(readWorksRoute("#works/sample/question",[published]).layer,"overview");
 });
@@ -26,7 +34,7 @@ test("the mountain grows to twelve distinct chambers without moving earlier work
 });
 
 test("camera positions the chosen cavity at the viewport center while retaining map pan",()=>{
-  const chamber=placeChambers(TEMPORARY_PROJECTS)[1],view={width:1440,height:900},pan={x:725,y:0};
+  const chamber=placeChambers(WORKS_PROJECTS)[1],view={width:1440,height:900},pan={x:725,y:0};
   const pose=cameraPose(chamber,view,.75,pan);
   assert(Math.abs(chamber.x*pose.scale+pose.x-pan.x-view.width*.5)<.01);assert(Math.abs(chamber.y*pose.scale+pose.y-pan.y-view.height*.5)<.01);
   assert.deepEqual(cameraPose(undefined,view,.75,pan),{x:0,y:0,scale:.75});
@@ -51,7 +59,7 @@ test("every responsive overview pulls back, and portrait arrival remains inside 
   for(const view of [{width:1440,height:900},{width:390,height:844},{width:820,height:1180},{width:844,height:390}]){
     const home=homeCamera({left:0,top:100,width:view.width*(view.width<640?1.6:1)});
     assert(overviewScale(view,home)<home.scale);
-    for(const chamber of placeChambers(TEMPORARY_PROJECTS)){
+    for(const chamber of placeChambers(WORKS_PROJECTS)){
       const frame=chamberFrame(chamber),pose=cameraPose(chamber,view,.75,{x:0,y:0});
       const focusX=(view.width*.5-pose.x)/pose.scale;
       assert(focusX>frame.left&&focusX<frame.left+frame.width);

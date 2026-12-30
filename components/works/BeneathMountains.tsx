@@ -175,7 +175,7 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
     const keydown=(event:KeyboardEvent)=>{
       if(event.key==="Escape"){event.preventDefault();if(phase!=="open")exit();else up();return;}
       if(event.key!=="Tab")return;
-      const controls=[...root.current!.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),[tabindex="0"]')].filter(node=>!node.closest("[inert]")&&node.getClientRects().length);
+      const controls=[...root.current!.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),select,[tabindex="0"]')].filter(node=>!node.closest("[inert]")&&node.getClientRects().length);
       event.preventDefault();
       if(!controls.length)return;
       // Keep every essential control reachable, including browsers whose
@@ -188,6 +188,10 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
     return()=>{window.removeEventListener("popstate",locationChanged);window.removeEventListener("hashchange",locationChanged);window.removeEventListener("keydown",keydown);};
   },[arrive,exit,navigate,phase,up]);
 
+  const enterChamber=(target:Chamber)=>{
+    selectedChamber.current=target.project.id;
+    navigate({project:target.project,layer:"overview"});
+  };
   const mapActive=phase==="open"&&!route.project&&!travelling;
   const projectActive=phase==="open"&&Boolean(route.project)&&!travelling;
   return <section ref={root} className="works-world geology-world" role="dialog" aria-modal="true" aria-labelledby="works-dialog-title" tabIndex={-1}
@@ -197,16 +201,26 @@ export default function BeneathMountains({reduced,direct=false,onArrive,onExit,o
       <div className="geology-extent" style={{width:SECTION.width*mapScale,height:worldHeight*mapScale}}>
         <div className="mountain-camera" ref={camera} style={{width:SECTION.width,height:worldHeight}}>
           <div className="surface-envelope"><div className="surface-parallax"><div className="world-surface" ref={surface} aria-hidden="true"/></div></div>
-          <MountainSection chambers={chambers} height={worldHeight} detailFor={detailFor} active={mapActive} onFrame={frameChamber} onEnter={target=>{selectedChamber.current=target.project.id;navigate({project:target.project,layer:"overview"});}}/>
+          <MountainSection chambers={chambers} height={worldHeight} detailFor={detailFor} active={mapActive} onFrame={frameChamber} onEnter={enterChamber}/>
         </div>
       </div>
     </div>
     <header className="geology-navigation">
       <button onClick={()=>{if(phase!=="open")exit();else up();}}>{route.project ? "← Back" : "← Home"}</button>
+      {mapActive && <label className="chamber-index">
+        All projects ({chambers.length}) ↓
+        <select aria-label="Open a project" defaultValue="" onChange={event=>{
+          const target=chambers.find(item=>item.project.slug===event.target.value);
+          if(target)enterChamber(target);
+        }}>
+          <option value="" disabled>Choose a project</option>
+          {chambers.map(({project})=><option key={project.id} value={project.slug}>{project.title}</option>)}
+        </select>
+      </label>}
     </header>
     <h2 className="sr-only" id="works-dialog-title" ref={mapHeading} tabIndex={-1}>My Works</h2>
     {route.project&&<ChamberInterior project={route.project} active={projectActive} variant={chamber?.variant??0}/>}
     {error&&<div className="geology-error" role="alert"><p>The mountain illustration couldn’t be loaded.</p><button onClick={()=>{setError(false);setAttempt(value=>value+1);}}>Try again</button><button onClick={()=>exit()}>← Home</button></div>}
-    <span className="sr-only" role="status" aria-live="polite">{phase!=="open"?"Opening the mountain cross-section.":travelling?route.project?`Entering ${route.project.title}.`:"Returning to the mountain section.":route.project?`${route.project.title}. ${route.layer}. Escape returns one level.`:"Two project chambers. Explore the mountain section. Escape returns home."}</span>
+    <span className="sr-only" role="status" aria-live="polite">{phase!=="open"?"Opening the mountain cross-section.":travelling?route.project?`Entering ${route.project.title}.`:"Returning to the mountain section.":route.project?`${route.project.title}. ${route.layer}. Escape returns one level.`:`${chambers.length} project chambers. Explore the mountain section. Escape returns home.`}</span>
   </section>;
 }
